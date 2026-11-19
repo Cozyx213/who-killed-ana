@@ -1,0 +1,528 @@
+Who Killed Anna?
+Scenario Bank
+
+
+CASE SETUP
+==========
+
+Victim — Ana Reyes
+Location — Ana's senior high school classroom at San Lorenzo
+Dismissal — 3:30 p.m.
+
+Random selection
+Choose one suspect as the culprit and one entry from each pool. Replace {culprit}
+throughout with that suspect's display name. All times are local on the same school day.
+
+Clue disclosure
+Keep truth, private_link, and the culprit's identity in the hidden case. Reveal a lead
+through its stated source, and release a private link through its document or firsthand
+witness after a relevant question. Give each suspect only their own observations. The
+opening can name Ana, the classroom, the discovery time, and the finder.
+
+Mika’s secret
+Mika Reyes returned after dismissal for her forgotten notebook. This remains true in
+every case. Her return alone establishes neither guilt nor an alibi. A staff member,
+visitor, or witness mentioned in a clue is a supporting character unless identified as a
+suspect.
+
+
+WHYS — MOTIVES
+==============
+
+WHY01 — The receipt for 24 shirts
+
+Hidden motive
+The class paid in advance for 30 intramural shirts, but the supplier could deliver only
+24. {culprit} collected the refund for the six missing shirts and kept it. Ana had
+promised the six students an answer by Friday. {culprit} killed her before she could
+show them who had collected their money.
+
+Discoverable clue
+A student posts a photo of the 24-shirt invoice and asks why all 30 names are marked
+paid.
+
+Private evidence
+The supplier's receipt for the six-shirt refund bears {culprit}'s signature. Ana had
+circled it on her copy.
+
+--------------------------------------------
+
+WHY02 — The voice note with the missing ending
+
+Hidden motive
+A voice note on the Freedom Wall made a classmate sound like they were mocking a
+student's accent. Ana had the original. The missing final sentence made clear the
+speaker was quoting an insult to report it. {culprit} had edited the clip and killed Ana
+to keep the class from hearing the original.
+
+Discoverable clue
+A listener remembers a sentence after the point where the posted clip ends.
+
+Private evidence
+In their earlier chat with Ana, {culprit} admitted choosing where to cut the recording
+and begged her to leave the post alone.
+
+--------------------------------------------
+
+WHY03 — The name under the paint
+
+Hidden motive
+Ana recognized her younger cousin's drawing on a school exhibit poster credited to
+{culprit}. Even the little paper boat in the corner matched. Ana wanted the label
+corrected before families visited. {culprit} killed her to keep the award and the
+recognition that went with it.
+
+Discoverable clue
+An old sketchbook photo shows the same boat, including a tiny backward R on its sail.
+
+Private evidence
+The exhibit entry signed by {culprit} claims sole authorship. Ana had sent them the
+dated sketchbook photo and asked whose R it was.
+
+--------------------------------------------
+
+WHY04 — Seat B12
+
+Hidden motive
+For months, {culprit} and Jules, a student from another section, booked seats B11 and
+B12 at every campus film night. Even after Jules ended their relationship, {culprit}
+kept the old ticket stubs and hoped they would go together again. On the morning of the
+incident, Jules told {culprit} that Ana had accepted an invitation to their first date.
+What hurt most was finding out Jules had given Ana the ticket for B12. Convinced Ana had
+taken their place, {culprit} killed her out of jealousy.
+
+Discoverable clue
+Before lunch, Ana posted a photo of the ticket for the upcoming film night with the
+caption ‘I said yes.’ The seat number B12 is visible. Someone commented, ‘Wait, you two
+still sit there?’ and Ana replied, ‘What do you mean, still?’
+
+Private evidence
+If asked who used to sit in B12, Jules shows the detective an old photo of the ticket
+stubs and the message {culprit} sent that morning after hearing about the date: ‘You
+could've picked any two seats. Why did you give Ana mine?’ Jules confirms that they
+chose the seats and that Ana had no idea B12 meant anything to {culprit}.
+
+--------------------------------------------
+
+WHY05 — The apology Ana never wrote
+
+Hidden motive
+After a class dispute, {culprit} wrote an apology in Ana's name so that a close friend
+could escape a disciplinary hearing. Ana requested a meeting to say who had really
+written it. {culprit} killed her to protect the friend and keep their own part in the
+lie secret.
+
+Discoverable clue
+The apology refers to Ana by her full name in the middle of a sentence supposedly
+written in the first person.
+
+Private evidence
+A draft sent from {culprit}'s account to the friend contains the same odd sentence,
+followed by ‘Do you think they'll believe she wrote this?’
+
+--------------------------------------------
+
+WHY06 — The empty chair at tryouts
+
+Hidden motive
+{culprit} told their closest rival that the school quiz team tryout had moved to Friday.
+It took place on Thursday, and {culprit} won the last spot unopposed. Ana got the
+captain to agree to a rematch. {culprit} killed her to stop the rival from learning why
+she had missed her chance.
+
+Discoverable clue
+The captain's Thursday score sheet has one empty row marked ‘absent.’ A screenshot on
+the absent student's phone says Friday.
+
+Private evidence
+The full message thread identifies {culprit} as the sender. Ana's reply asks them to
+tell the rival the truth before the rematch.
+
+--------------------------------------------
+
+WHY07 — The envelope marked ‘return’
+
+Hidden motive
+{culprit} gave Ana a private family letter to read and return. Later they saw a line
+from it on the Freedom Wall and believed Ana had submitted it. Ana had actually kept her
+promise. {culprit} killed her out of anger over a betrayal that never happened.
+
+Discoverable clue
+An anonymous post repeats an unusual phrase from the letter. Its submission receipt
+predates the day Ana received the envelope.
+
+Private evidence
+The original envelope names {culprit} as the sender. Their last message about it asks
+Ana, ‘How many people know what's in there now?’
+
+--------------------------------------------
+
+WHY08 — The deciding ballot
+
+Hidden motive
+The original count for class representative ended in a one-vote loss for {culprit}'s
+best friend. {culprit} changed one mark on the tally sheet and the friend was declared
+the winner. Ana had the counters' signed first copy and intended to ask for a recount.
+{culprit} killed her to keep the result in place.
+
+Discoverable clue
+Two photos of the tally disagree by one vote even though both show the same number of
+ballots.
+
+Private evidence
+A counter kept a message from {culprit} asking them to use the revised sheet and keep
+the signed first copy out of the minutes.
+
+--------------------------------------------
+
+WHY09 — The signature on the trip form
+
+Hidden motive
+{culprit} signed a guardian's name on a field-trip consent form. When the teacher asked
+about the handwriting, {culprit} blamed the classmate who collected the forms. Ana
+persuaded that classmate to request a review. {culprit} killed Ana because she could
+clear the student they had blamed.
+
+Discoverable clue
+The accused collector has a photo of the sealed batch. The disputed form was added after
+that picture was taken.
+
+Private evidence
+Ana kept a message in which {culprit} admitted signing the form and asked her to let the
+collector take the blame.
+
+--------------------------------------------
+
+WHY10 — The blank minute of audio
+
+Hidden motive
+At last year's recognition program, a tribute to {culprit}'s older sibling played with a
+minute of silence where their voice should have been. Ana had muted that track during
+rehearsal and forgotten to restore it. She had finally written an apology. Reading it
+convinced {culprit} that a humiliation everyone had called a glitch was Ana's fault.
+They killed her out of resentment.
+
+Discoverable clue
+Ana's handwritten apology quotes the missing line of the tribute word for word. The
+paper is folded inside last year's program.
+
+Private evidence
+An earlier message shows Ana sent {culprit} a photo of the handwritten apology. Their
+reply reads, ‘You let my family sit there thinking the recording was broken.’
+
+
+WHENS — TIME WINDOWS
+====================
+
+WHEN01 — Before the attendance sheets were filed
+
+3:35 p.m. to 3:42 p.m.
+
+Last confirmed sighting
+The adviser saw Ana at the classroom door and heard her correct a misspelled surname.
+The adviser logged the correction at 3:35 p.m.
+
+Discovery
+At 3:42 p.m. the adviser returned for the unsigned sheet, found Ana unresponsive inside,
+and called the office.
+
+--------------------------------------------
+
+WHEN02 — Between two takes of the school hymn
+
+3:45 p.m. to 3:54 p.m.
+
+Last confirmed sighting
+At 3:45 p.m. Ana leaned into the corridor and asked the choir which verse they were
+repeating. The question is audible at the end of their first take.
+
+Discovery
+At 3:54 p.m. a singer went to tell Ana they had finished the second take. The singer
+found her and placed the first call for help.
+
+--------------------------------------------
+
+WHEN03 — While the first shuttle loaded
+
+3:55 p.m. to 4:03 p.m.
+
+Last confirmed sighting
+The shuttle marshal spoke to Ana at the classroom door at 3:55 p.m. She told him to
+release the seat he was holding for her. He marked the change on his list.
+
+Discovery
+At 4:03 p.m. a student came back for a lunch bag, found Ana, and called the marshal. His
+phone shows the incoming call.
+
+--------------------------------------------
+
+WHEN04 — Between the two halves of the quiz
+
+4:05 p.m. to 4:12 p.m.
+
+Last confirmed sighting
+At 4:05 p.m. the quiz host in the next room took a spare marker from Ana and entered the
+halftime scores on the shared scoreboard.
+
+Discovery
+At 4:12 p.m. the host went to return the marker and found her unresponsive. The
+scorekeeper recorded why the second half started late.
+
+--------------------------------------------
+
+WHEN05 — During the first hard rain
+
+4:15 p.m. to 4:24 p.m.
+
+Last confirmed sighting
+At 4:15 p.m. Ana answered a video call from her cousin. She held up the phone to show
+the rain striking the classroom windows, then ended the call.
+
+Discovery
+At 4:24 p.m. the caretaker came to check the windows, found Ana inside, and radioed the
+office. The office logged the call.
+
+--------------------------------------------
+
+WHEN06 — Between yearbook photo sessions
+
+4:25 p.m. to 4:33 p.m.
+
+Last confirmed sighting
+At 4:25 p.m. the photographer showed Ana a preview at the classroom door. She pointed
+out a crooked name card visible in that session's final photo.
+
+Discovery
+At 4:33 p.m. the next group's adviser came to borrow chairs and found Ana. The
+photographer's log records the session being stopped to get help.
+
+--------------------------------------------
+
+WHEN07 — While the library cart made its round
+
+4:35 p.m. to 4:44 p.m.
+
+Last confirmed sighting
+The librarian collected a dictionary from Ana at the door at 4:35 p.m. The handheld
+scanner recorded the return as they spoke.
+
+Discovery
+At 4:44 p.m. the librarian came back with the replacement Ana had requested, saw her
+unresponsive, and called the office from the doorway.
+
+--------------------------------------------
+
+WHEN08 — During the campus radio segment
+
+4:45 p.m. to 4:53 p.m.
+
+Last confirmed sighting
+At 4:45 p.m. the student radio host put Ana on air by phone for a quiz answer. She
+answered a follow-up live. The saved broadcast gives the time.
+
+Discovery
+At 4:53 p.m. a runner bringing the small prize found Ana in the classroom. The runner's
+call to the station interrupted the closing music.
+
+--------------------------------------------
+
+WHEN09 — Between print-counter receipts
+
+4:55 p.m. to 5:04 p.m.
+
+Last confirmed sighting
+At 4:55 p.m. the print aide brought Ana a proof in the classroom. Ana spotted a missing
+page number and initialed the delivery receipt.
+
+Discovery
+At 5:04 p.m. the aide returned with the corrected proof, found her unresponsive, and
+called the office. The call log fixes the second time.
+
+--------------------------------------------
+
+WHEN10 — Just before the building closed
+
+5:05 p.m. to 5:13 p.m.
+
+Last confirmed sighting
+At 5:05 p.m. the guard spoke to Ana during rounds. She asked for a few more minutes to
+pack. He recorded the occupied classroom in his log.
+
+Discovery
+At 5:13 p.m. he returned with the closing checklist, found her unresponsive, and radioed
+for help. The office recorded the transmission.
+
+
+HOWS — WHAT HAPPENED
+====================
+
+HOW01 — The cut-off voice memo
+
+Hidden account
+Ana was recording a reminder to herself at the teacher's desk when {culprit}
+interrupted. During the exchange, {culprit} struck Ana. The blow was fatal, and the
+unfinished memo preserved the interruption.
+
+Discoverable clue
+The memo begins with a list of things to bring tomorrow. A second voice says, ‘I came to
+talk to you,’ just before the recording cuts off.
+
+Private evidence
+When asked about those exact words, {culprit} acknowledges being the second speaker
+after initially denying the conversation.
+
+--------------------------------------------
+
+HOW02 — The fall from the platform
+
+Hidden account
+Ana and {culprit} were talking on the classroom's low presentation platform. Ana turned
+to step down. {culprit} deliberately pushed her, and the fall onto the classroom floor
+proved fatal.
+
+Discoverable clue
+Ana's broken ID clasp lies below the platform. A loose plastic letter from the display
+is caught in its hinge.
+
+Private evidence
+A student passing the side window saw a hand push Ana and recognized the woven
+wristband. A class photo shows {culprit} wearing that same band.
+
+--------------------------------------------
+
+HOW03 — The drink with the wrong name
+
+Hidden account
+{culprit} handed Ana a drink in a takeaway cup. Ana drank from it and died of poisoning
+in the classroom. She had noticed the name on the order sticker and joked about it while
+it was still in her hand.
+
+Discoverable clue
+A photo saved on Ana's phone shows the cup and her handwritten caption, ‘Apparently this
+is my name now.’ The case report confirms poisoning from the drink.
+
+Private evidence
+The counter's duplicate order slip matches the number on Ana's cup to {culprit}. When
+shown the photo, they admit handing it to her.
+
+--------------------------------------------
+
+HOW04 — The fallen exhibit
+
+Hidden account
+Beside the classroom exhibit, {culprit} deliberately toppled a freestanding display onto
+Ana. She died from the impact. At first glance the fallen entries made it look like the
+exhibit had collapsed by itself.
+
+Discoverable clue
+The exhibit camera had been taking a series of timed pictures for the class page. The
+first print shows Ana reading the labels beside the upright display.
+
+Private evidence
+The final print, left in the camera tray, catches {culprit} tipping the display toward
+Ana. Part of their face and their personalized ID holder are visible.
+
+--------------------------------------------
+
+HOW05 — The switched name cards
+
+Hidden account
+Ana was helping arrange the desks for family visiting day. When she reached the front
+row, {culprit} assaulted her there. She died from a blow to the head. A witness
+remembered the attacker beside the desk marked with another student's name.
+
+Discoverable clue
+A Freedom Wall post blames the student assigned to the front desk. The seating chart
+taped inside the door places that student two rows back.
+
+Private evidence
+Asked to describe the person instead of reading the desk label, the witness identifies
+{culprit} and recalls that Ana was still moving the name cards when the attack happened.
+
+--------------------------------------------
+
+HOW06 — The mirror in the rehearsal footage
+
+Hidden account
+A phone propped up for a solo rehearsal was still recording the front of the room. At
+the back, {culprit} shoved Ana into the fixed edge of a cabinet. The collision was
+fatal.
+
+Discoverable clue
+The main view shows an empty rehearsal mark. In the mirror at the edge of the frame, Ana
+is visible beside the cabinet.
+
+Private evidence
+The reflected footage shows the shove. The rehearsal owner can identify {culprit} in the
+reflection from the original clip, which is clearer than the feed thumbnail.
+
+--------------------------------------------
+
+HOW07 — The argument on speakerphone
+
+Hidden account
+Ana's call with a former classmate was still connected when {culprit} approached. The
+caller heard Ana say ‘let go’ and heard someone answer. Ana died of strangulation during
+the confrontation. The caller heard the exchange from off campus.
+
+Discoverable clue
+The call log shows a connected call to a graduate who was off campus. The graduate
+remembers Ana saying ‘let go’ and hearing another voice answer.
+
+Private evidence
+The graduate recognizes {culprit}'s voice from their time in class together. The case
+report separately confirms the cause of death.
+
+--------------------------------------------
+
+HOW08 — The second sound at the door
+
+Hidden account
+Ana tried to leave through the classroom door during an argument. {culprit} deliberately
+slammed it against her, causing a fatal head injury. A student across the hall heard the
+impact and then the small brass room plate fall.
+
+Discoverable clue
+The brass number plate is on the classroom floor. Its outline is still visible on the
+door, explaining the lighter second sound the student reported.
+
+Private evidence
+The student saw {culprit} holding the door immediately afterward. When asked about the
+fallen plate, {culprit} admits to shutting the door on Ana.
+
+--------------------------------------------
+
+HOW09 — The wrong face in the playbill
+
+Hidden account
+Several classmates took turns in one costume for drama rehearsals. {culprit} was still
+wearing its silver mask when they attacked Ana inside the classroom. Ana died of a stab
+wound. From the hall, a witness recognized the character and assumed the lead actor was
+responsible.
+
+Discoverable clue
+The public playbill lists one lead actor. The handwritten rehearsal sheet lists a
+different person for the same role during the final run.
+
+Private evidence
+The wardrobe volunteer identifies {culprit} as the last student issued the mask. The
+witness also saw the attacker lift it on leaving and can confirm the identification when
+shown the rehearsal sheet.
+
+--------------------------------------------
+
+HOW10 — The handprint in the wet backdrop
+
+Hidden account
+Ana was beside a freshly painted paper backdrop when {culprit} deliberately knocked her
+off balance. She died from the ensuing collision with a desk. Her palm left a long green
+streak across the backdrop as she fell.
+
+Discoverable clue
+The scene photo shows a green streak at desk height and matching paint on Ana's palm. It
+places her fall beside the backdrop.
+
+Private evidence
+From the corridor, an art student saw {culprit} knock Ana down. Asked what happened just
+before the green streak appeared, the student can describe the contact and identify who
+caused it.
