@@ -65,7 +65,7 @@ def new_game():
     st.session_state.outcome = None
     # Debug: shows only in the terminal running Streamlit, never in the players' browser.
     motive, method, when = g.reveal(game)
-    personalities = ", ".join(f"{n}={g['personalities'][n]['title']}" for n in game["cast"])
+    personalities = ", ".join(f"{n}={game['personalities'][n]['title']}" for n in game["cast"])
     print(f"[game {st.session_state.game_id}] killer: {game['culprit']} | motive evidence: {game['motive_holder']}"
           f" | method evidence: {game['method_holder']}\n"
           f"  personalities: {personalities}\n"
