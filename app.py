@@ -53,6 +53,11 @@ kirkbook = components.declare_component("kirkbook", path=str(ROOT / "frontend"))
 
 def new_game():
     game = g.deal()
+    try:
+        game["story"] = llm.story(g.master_prompt(game))
+    except Exception:
+        log.exception("Game master failed; suspects will play without the shared story")
+        game["story"] = ""
     st.session_state.game = game
     st.session_state.game_id = uuid.uuid4().hex[:8]
     st.session_state.chats = {n: [["them", g.BY_NAME[n]["opener"]]] for n in game["cast"]}
@@ -60,8 +65,11 @@ def new_game():
     st.session_state.outcome = None
     # Debug: shows only in the terminal running Streamlit, never in the players' browser.
     motive, method, when = g.reveal(game)
+    personalities = ", ".join(f"{n}={g['personalities'][n]['title']}" for n in game["cast"])
     print(f"[game {st.session_state.game_id}] killer: {game['culprit']} | motive evidence: {game['motive_holder']}"
           f" | method evidence: {game['method_holder']}\n"
+          f"  personalities: {personalities}\n"
+          f"  story: {len(game['story'])} chars\n"
           f"  motive ({game['why']['id']} {game['why']['title']}): {motive}\n"
           f"  method ({game['how']['id']} {game['how']['title']}): {method}\n"
           f"  {when}", flush=True)

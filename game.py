@@ -116,6 +116,7 @@ def deal(rng=random):
         "vigil_by": rng.choice(cast)["name"],  # anyone, so the post rules nobody out
         "personalities": {s["name"]: p for s, p in zip(cast, picked)},
         "killer_overlay": killer_overlay,
+        "template": rng.choice(load_templates()),
     }
 
 
@@ -155,6 +156,64 @@ def reveal(game):
 
 
 # ---------- prompts ----------
+
+TEMPLATES = ROOT / "story_templates.txt"
+
+
+def load_templates(path=TEMPLATES):
+    """Each template in story_templates.txt: a '1. Title' line followed by its story."""
+    blocks, current = [], []
+    for line in Path(path).read_text(encoding="utf-8-sig").splitlines():
+        s = line.strip()
+        if s and set(s) <= {"="}:  # the ==== line between templates ends a block
+            if current:
+                blocks.append("\n".join(current).strip())
+            current = []
+        else:
+            current.append(line)
+    if current:
+        blocks.append("\n".join(current).strip())
+    templates = [b for b in blocks if re.match(r"^\d+\.\s", b)]
+    if not templates:
+        raise ValueError(f"No templates found in {Path(path).name}")
+    return templates
+
+
+def master_prompt(game):
+    """What the game master writes the shared story from, once per game.
+
+    The story is background every suspect gets, so all five tell one coherent
+    version of events. The killer stays hidden from the game master too.
+    """
+    suspects = "\n".join(f"- {n} ({p['title']}): {p['text']}"
+                         for n, p in game["personalities"].items())
+    why, how, when = game["why"], game["how"], game["when"]
+    k, habit = "[the killer]", killer_habit(game)
+    return f"""You are the game master for "Who Killed Ana?", a murder-mystery chat game at San Lorenzo senior high school.
+Write the ONE shared story that all five suspects will be given as background, so that they all tell Jake the same coherent story. Use the template's setting and structure, and fill its placeholders (<place>, <time>, <motive>, <weapon>) from the case facts.
+
+TEMPLATE:
+{game['template']}
+
+CASE FACTS (secret — never say who did it)
+- Why Ana was killed: {fill(why['hidden_motive'], k, habit)}
+- How it happened: {fill(how['hidden_account'], k, habit)}
+- How she was found: {when['discovery']}
+- Last confirmed sighting: {when['last_confirmed_sighting']}
+- Public clues going around campus: "{why['title']}. {why['discoverable_clue']}" and "{how['title']}. {how['discoverable_clue']}"
+
+THE FIVE SUSPECTS (already assigned their personalities)
+{suspects}
+
+RULES FOR THE STORY
+- The victim is Ana Reyes. Some templates say Anna — use Ana.
+- 150-250 words of plain prose. No headings, no lists, no markdown.
+- Everything must match the case facts: same place, same times, same public clues. Where the template conflicts with the case facts, the case facts win.
+- Say how Ana was found, when she was last seen, and what the class knows about each of the five suspects.
+- The templates end by stating the motive, the weapon and the time of death as fact. Leave all three out: the class only knows the two bounding facts above and the public clues, never why she was killed, how, or the exact window.
+- Never name the killer and never decide anyone's guilt; the suspects' own prompts already know the truth.
+- Jake is Ana's classmate and close friend, chatting with the suspects on KirkBook Messenger."""
+
 
 RULES = """RULES
 - Only share what you would really know or have seen. Never invent new evidence, events, people or times. If you don't know something, say so.

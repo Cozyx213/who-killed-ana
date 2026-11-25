@@ -48,6 +48,11 @@ def reply(system_prompt, history):
     return _text(model.invoke(messages).content)
 
 
+def story(prompt):
+    """The shared background story for one game, written by the game master."""
+    return _text(model.invoke([SystemMessage(prompt)]).content)
+
+
 def review(checker_prompt, statements):
     """Score everything the player has told the police against the real case."""
     joined = "\n".join(f"- {s}" for s in statements)
