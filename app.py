@@ -76,9 +76,16 @@ def new_game():
 
 
 def public_state():
-    """Everything the page may know. Never the killer, the case or the prompts, until the game is over."""
+    """Everything the page may know. Never the killer, the case or the prompts, until the game is over.
+
+    Before the player starts, the page only gets started=False: nothing is
+    dealt and the game master API is not called until Start is pressed.
+    """
+    if not st.session_state.get("game"):
+        return {"started": False, "game_id": None, "handled": st.session_state.last_handled}
     game, police, outcome = st.session_state.game, st.session_state.police, st.session_state.outcome
     return {
+        "started": True,
         "game_id": st.session_state.game_id,
         "victim": g.VICTIM,
         "cast": sorted(({"name": n, "avatar": g.BY_NAME[n]["avatar"]} for n in game["cast"]),
@@ -112,6 +119,8 @@ def handle(event):
     kind = event.get("type")
     if kind == "new_game":
         new_game()
+        return
+    if not st.session_state.game:  # start menu is up: only the Start button matters
         return
     if st.session_state.outcome:  # game over: only a new game is allowed
         return
@@ -148,7 +157,7 @@ def handle(event):
 
 
 if "game" not in st.session_state:
-    new_game()
+    st.session_state.game = None  # the menu runs first; pressing Start is what spends an API call
     st.session_state.handled = []  # ids of page events already applied, kept across games
     st.session_state.last_handled = None
 
