@@ -8,6 +8,7 @@ import random
 import re
 from pathlib import Path
 
+from personalities import load as load_personalities
 from students import BY_NAME, STUDENTS
 
 ROOT = Path(__file__).resolve().parent
@@ -66,7 +67,18 @@ def load_case_bank(path=CASE_BANK):
     return bank
 
 
-def fill(text, culprit):
+def killer_habit(game):
+    """The habit the case evidence points at.
+
+    The killer's personality bank block, not their student sheet, because the
+    personality is what they actually text with. Falls back to the student
+    sheet when a game was dealt without personalities.
+    """
+    p = game.get("personalities", {}).get(game["culprit"])
+    return p["habit"] if p else None
+
+
+def fill(text, culprit, habit=None):
     """Put the killer into a case text: their name, or how they look ({looks}) and talk ({habit}).
 
     Evidence never names the killer; it describes them, so the player has to work out who matches.
@@ -74,7 +86,8 @@ def fill(text, culprit):
     """
     s = BY_NAME.get(culprit)
     looks = s["looks"] if s else "[the killer's look]"
-    habit = s["habit"] if s else "[the killer's verbal habit]"
+    if habit is None:
+        habit = s["habit"] if s else "[the killer's verbal habit]"
     return (text.replace("{culprit}", culprit).replace("{looks}", looks).replace("{habit}", habit)
             .replace("the detective", "Jake"))
 
@@ -83,11 +96,15 @@ def fill(text, culprit):
 
 def deal(rng=random):
     bank = load_case_bank()
+    personalities, killer_overlay = load_personalities()
     cast = rng.sample(STUDENTS, CAST_SIZE)
     culprit = rng.choice(cast)
     innocents = [s for s in cast if s is not culprit]
     # Picked after the killer, so the people who can expose the killer are never the killer.
     motive_holder, method_holder = rng.sample(innocents, 2)
+    # 5 of the 10 personalities, one per suspect in cast order. The killer overlay
+    # is not picked here: it goes to whoever turns out to be the culprit.
+    picked = rng.sample(personalities, CAST_SIZE)
     return {
         "cast": [s["name"] for s in cast],
         "culprit": culprit["name"],
@@ -97,6 +114,8 @@ def deal(rng=random):
         "when": rng.choice(bank["WHEN"]),
         "how": rng.choice(bank["HOW"]),
         "vigil_by": rng.choice(cast)["name"],  # anyone, so the post rules nobody out
+        "personalities": {s["name"]: p for s, p in zip(cast, picked)},
+        "killer_overlay": killer_overlay,
     }
 
 
@@ -127,9 +146,10 @@ def feed(game):
 def reveal(game):
     """What really happened, shown only after the game ends."""
     c = game["culprit"]
+    habit = killer_habit(game)
     return [
-        fill(game["why"]["hidden_motive"], c),
-        fill(game["how"]["hidden_account"], c),
+        fill(game["why"]["hidden_motive"], c, habit),
+        fill(game["how"]["hidden_account"], c, habit),
         "Time of death: between " + game["when"]["window"].replace(" to ", " and "),  # "... 4:33 p.m." ends the sentence
     ]
 
