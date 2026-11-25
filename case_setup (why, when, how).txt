@@ -42,8 +42,9 @@ A student posts a photo of the 24-shirt invoice and asks why all 30 names are ma
 paid.
 
 Private evidence
-The supplier's receipt for the six-shirt refund bears {culprit}'s signature. Ana had
-circled it on her copy.
+The supplier's receipt for the six-shirt refund is signed by the student who collected
+the money. The supplier remembers that student as someone with {looks}. Ana had circled
+the signature on her copy.
 
 --------------------------------------------
 
@@ -59,8 +60,9 @@ Discoverable clue
 A listener remembers a sentence after the point where the posted clip ends.
 
 Private evidence
-In their earlier chat with Ana, {culprit} admitted choosing where to cut the recording
-and begged her to leave the post alone.
+In an earlier chat with Ana, the sender admitted choosing where to cut the recording and
+begged her to leave the post alone. The chat came from an account whose profile picture
+shows someone with {looks}.
 
 --------------------------------------------
 
@@ -76,8 +78,9 @@ Discoverable clue
 An old sketchbook photo shows the same boat, including a tiny backward R on its sail.
 
 Private evidence
-The exhibit entry signed by {culprit} claims sole authorship. Ana had sent them the
-dated sketchbook photo and asked whose R it was.
+The exhibit entry claims sole authorship. Ana had sent the entrant the dated sketchbook
+photo and asked whose R it was. She sent it to an account whose profile picture shows
+someone with {looks}.
 
 --------------------------------------------
 
@@ -97,10 +100,11 @@ caption ‘I said yes.’ The seat number B12 is visible. Someone commented, ‘
 still sit there?’ and Ana replied, ‘What do you mean, still?’
 
 Private evidence
-If asked who used to sit in B12, Jules shows the detective an old photo of the ticket
-stubs and the message {culprit} sent that morning after hearing about the date: ‘You
-could've picked any two seats. Why did you give Ana mine?’ Jules confirms that they
-chose the seats and that Ana had no idea B12 meant anything to {culprit}.
+Jules showed an old photo of the ticket stubs and the message their ex sent that morning
+after hearing about the date: 'You could've picked any two seats. Why did you give Ana
+mine?' It came from an account whose profile picture shows someone with {looks}. Jules
+confirms that they chose the seats and that Ana had no idea B12 meant anything to their
+ex.
 
 --------------------------------------------
 
@@ -117,8 +121,9 @@ The apology refers to Ana by her full name in the middle of a sentence supposedl
 written in the first person.
 
 Private evidence
-A draft sent from {culprit}'s account to the friend contains the same odd sentence,
-followed by ‘Do you think they'll believe she wrote this?’
+A draft sent to the friend contains the same odd sentence, followed by 'Do you think
+they'll believe she wrote this?' It was sent from an account whose profile picture shows
+someone with {looks}.
 
 --------------------------------------------
 
@@ -135,8 +140,8 @@ The captain's Thursday score sheet has one empty row marked ‘absent.’ A scre
 the absent student's phone says Friday.
 
 Private evidence
-The full message thread identifies {culprit} as the sender. Ana's reply asks them to
-tell the rival the truth before the rematch.
+The full message thread came from an account whose profile picture shows someone with
+{looks}. Ana's reply asks the sender to tell the rival the truth before the rematch.
 
 --------------------------------------------
 
@@ -152,8 +157,9 @@ An anonymous post repeats an unusual phrase from the letter. Its submission rece
 predates the day Ana received the envelope.
 
 Private evidence
-The original envelope names {culprit} as the sender. Their last message about it asks
-Ana, ‘How many people know what's in there now?’
+The original envelope has no name on it. The last message about it, sent from an account
+whose profile picture shows someone with {looks}, asks Ana, 'How many people know what's
+in there now?'
 
 --------------------------------------------
 
@@ -170,8 +176,9 @@ Two photos of the tally disagree by one vote even though both show the same numb
 ballots.
 
 Private evidence
-A counter kept a message from {culprit} asking them to use the revised sheet and keep
-the signed first copy out of the minutes.
+A counter kept a message asking them to use the revised sheet and keep the signed first
+copy out of the minutes. It came from an account whose profile picture shows someone
+with {looks}.
 
 --------------------------------------------
 
@@ -188,8 +195,9 @@ The accused collector has a photo of the sealed batch. The disputed form was add
 that picture was taken.
 
 Private evidence
-Ana kept a message in which {culprit} admitted signing the form and asked her to let the
-collector take the blame.
+Ana kept a message in which the sender admitted signing the form and asked her to let
+the collector take the blame. It came from an account whose profile picture shows
+someone with {looks}.
 
 --------------------------------------------
 
@@ -207,8 +215,9 @@ Ana's handwritten apology quotes the missing line of the tribute word for word. 
 paper is folded inside last year's program.
 
 Private evidence
-An earlier message shows Ana sent {culprit} a photo of the handwritten apology. Their
-reply reads, ‘You let my family sit there thinking the recording was broken.’
+An earlier message shows Ana sent a photo of the handwritten apology to an account whose
+profile picture shows someone with {looks}. The reply reads, 'You let my family sit
+there thinking the recording was broken.'
 
 
 WHENS — TIME WINDOWS
@@ -368,8 +377,10 @@ The memo begins with a list of things to bring tomorrow. A second voice says, �
 talk to you,’ just before the recording cuts off.
 
 Private evidence
-When asked about those exact words, {culprit} acknowledges being the second speaker
-after initially denying the conversation.
+In the original memo file, the second voice keeps {habit} before saying 'I came to talk
+to you.' The last thing on the recording, right before it cuts off, is the sound of a
+hard blow, and then Ana goes silent. When asked about those exact words, the second
+speaker admits it after first denying the conversation.
 
 --------------------------------------------
 
@@ -385,8 +396,8 @@ Ana's broken ID clasp lies below the platform. A loose plastic letter from the d
 is caught in its hinge.
 
 Private evidence
-A student passing the side window saw a hand push Ana and recognized the woven
-wristband. A class photo shows {culprit} wearing that same band.
+A student passing the side window saw someone with {looks} push Ana off the low
+presentation platform, and noticed a woven wristband on the hand that pushed her.
 
 --------------------------------------------
 
@@ -402,8 +413,9 @@ A photo saved on Ana's phone shows the cup and her handwritten caption, ‘Appar
 is my name now.’ The case report confirms poisoning from the drink.
 
 Private evidence
-The counter's duplicate order slip matches the number on Ana's cup to {culprit}. When
-shown the photo, they admit handing it to her.
+The counter's duplicate order slip matches the number on Ana's cup to an order placed
+from an account whose profile picture shows someone with {looks}. When shown the photo,
+the person who ordered it admits handing it to her.
 
 --------------------------------------------
 
@@ -419,8 +431,9 @@ The exhibit camera had been taking a series of timed pictures for the class page
 first print shows Ana reading the labels beside the upright display.
 
 Private evidence
-The final print, left in the camera tray, catches {culprit} tipping the display toward
-Ana. Part of their face and their personalized ID holder are visible.
+The final print, left in the camera tray, catches someone with {looks} tipping the
+display over onto Ana. Part of their face is visible, but not enough to be sure who it
+is.
 
 --------------------------------------------
 
@@ -436,8 +449,9 @@ A Freedom Wall post blames the student assigned to the front desk. The seating c
 taped inside the door places that student two rows back.
 
 Private evidence
-Asked to describe the person instead of reading the desk label, the witness identifies
-{culprit} and recalls that Ana was still moving the name cards when the attack happened.
+Asked to describe the person instead of reading the desk label, the witness described
+someone with {looks}. The witness saw that person hit Ana on the head while she was
+still moving the name cards.
 
 --------------------------------------------
 
@@ -453,8 +467,8 @@ The main view shows an empty rehearsal mark. In the mirror at the edge of the fr
 is visible beside the cabinet.
 
 Private evidence
-The reflected footage shows the shove. The rehearsal owner can identify {culprit} in the
-reflection from the original clip, which is clearer than the feed thumbnail.
+The original clip, which is clearer than the feed thumbnail, shows the shove in the
+mirror: someone with {looks} pushes Ana into the edge of the cabinet.
 
 --------------------------------------------
 
@@ -470,8 +484,9 @@ The call log shows a connected call to a graduate who was off campus. The gradua
 remembers Ana saying ‘let go’ and hearing another voice answer.
 
 Private evidence
-The graduate recognizes {culprit}'s voice from their time in class together. The case
-report separately confirms the cause of death.
+The graduate heard Ana say 'let go,' then choking and gasping, as if someone had her by
+the throat. The other voice kept {habit}. The graduate never caught a name. The case
+report confirms Ana was strangled.
 
 --------------------------------------------
 
@@ -487,8 +502,9 @@ The brass number plate is on the classroom floor. Its outline is still visible o
 door, explaining the lighter second sound the student reported.
 
 Private evidence
-The student saw {culprit} holding the door immediately afterward. When asked about the
-fallen plate, {culprit} admits to shutting the door on Ana.
+The student across the hall heard the door slam into Ana, then saw someone with {looks}
+holding the door right afterward. When asked about the fallen plate, the person admits
+to shutting the door on Ana.
 
 --------------------------------------------
 
@@ -505,9 +521,9 @@ The public playbill lists one lead actor. The handwritten rehearsal sheet lists 
 different person for the same role during the final run.
 
 Private evidence
-The wardrobe volunteer identifies {culprit} as the last student issued the mask. The
-witness also saw the attacker lift it on leaving and can confirm the identification when
-shown the rehearsal sheet.
+The wardrobe volunteer says the last student issued the silver mask was someone with
+{looks}. The witness in the hall saw the masked attacker stab Ana, and when the attacker
+lifted the mask on the way out, saw someone with {looks}.
 
 --------------------------------------------
 
@@ -523,6 +539,6 @@ The scene photo shows a green streak at desk height and matching paint on Ana's 
 places her fall beside the backdrop.
 
 Private evidence
-From the corridor, an art student saw {culprit} knock Ana down. Asked what happened just
-before the green streak appeared, the student can describe the contact and identify who
-caused it.
+From the corridor, an art student saw someone with {looks} knock Ana off balance into a
+desk. Asked what happened just before the green streak appeared, the student can
+describe the contact and the person who caused it.
