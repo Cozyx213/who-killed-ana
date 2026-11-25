@@ -1,0 +1,8 @@
+# secrets: never commit these
+.env
+.env.*
+.streamlit/secrets.toml
+
+# python
+.venv/
+__pycache__/
