@@ -779,6 +779,7 @@
     <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
     <p class="menu-story">Ana Reyes was found dead after class at San Lorenzo.<br>
       Five classmates are being questioned.<br><b>One of them is lying.</b></p>
+    <p class="menu-high" id="menu-high" hidden></p>
     <button class="menu-start" id="start-btn" type="button">START GAME</button>
     <p class="menu-hint" id="start-hint">A fresh case every game: five suspects, one killer. Get the evidence. Make the arrest.</p>
   </div>
@@ -789,6 +790,11 @@
   <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
     <div class="overlay-title" id="overlay-title"></div>
     <p class="overlay-text" id="overlay-text"></p>
+    <div class="overlay-score" id="overlay-score" hidden>
+      <div class="score-total"><span>SCORE</span><b id="score-total"></b></div>
+      <ul class="score-lines" id="score-lines"></ul>
+      <p class="score-best" id="score-best"></p>
+    </div>
     <div class="overlay-reveal" id="overlay-reveal"></div>
     <button class="overlay-btn" id="play-again" type="button">Play again</button>
   </div>
@@ -846,6 +852,20 @@
   .overlay-title.lost { color: var(--red); }
   .overlay-text { margin: 0 0 14px; font-size: 16px; }
   .overlay-reveal p { margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
+  /* score card on the win screen */
+  .overlay-score { margin: 0 0 18px; padding: 14px; background: var(--bg); border: 3px solid var(--px); box-shadow: inset 3px 3px 0 rgba(0,0,0,.35); }
+  .overlay-score[hidden] { display: none; }
+  .score-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .score-total span { font: 11px "Press Start 2P", monospace; color: var(--muted); }
+  .score-total b { font: 26px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 3px 3px 0 var(--red); }
+  .score-lines { list-style: none; margin: 0 0 12px; padding: 8px 0 0; border-top: 3px solid var(--px); }
+  .score-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; color: var(--muted); font-size: 15px; }
+  .score-lines li b { font-weight: 600; color: var(--red); }
+  .score-lines li.gain b { color: var(--green); }
+  .score-best { margin: 0; font-size: 15px; color: var(--muted); }
+  .score-best.record { font: 11px/1.6 "Press Start 2P", monospace; color: var(--yellow); animation: candle 2.5s infinite; }
+  .menu-high { margin: -8px 0 22px; font: 11px "Press Start 2P", monospace; color: var(--yellow); }
+  .menu-high[hidden] { display: none; }
   .overlay-btn {
     margin-top: 8px; padding: 12px 18px; background: var(--blue); color: #fff; cursor: pointer;
     border: 3px solid var(--px); box-shadow: 4px 4px 0 var(--px);
@@ -963,6 +983,9 @@
     const fresh = state.game_id !== gameId;
     S = state;
     document.getElementById('start-menu').hidden = state.started !== false;
+    const high = document.getElementById('menu-high');
+    high.hidden = state.high_score == null;
+    high.textContent = 'HIGH SCORE: ' + state.high_score;
     if (state.started === false) return;  // menu only: the game world isn't drawn yet
     if (fresh) {
       gameId = state.game_id;
@@ -1310,6 +1333,21 @@
       ? o.accused + ' has been arrested for the murder of ' + S.victim + '.'
       : o.accused + " didn't do it. The killer was " + o.culprit + ', and they walk free.';
     document.getElementById('overlay-reveal').innerHTML = o.reveal.map(p => `<p>${esc(p)}</p>`).join('');
+
+    // Only a solved case has a score. Python worked it out; the page just shows it.
+    const card = document.getElementById('overlay-score');
+    card.hidden = !(won && o.score);
+    if (!card.hidden) {
+      document.getElementById('score-total').textContent = o.score.total;
+      document.getElementById('score-lines').innerHTML = o.score.lines.map(([label, pts]) =>
+        `<li class="${pts > 0 ? 'gain' : ''}"><span>${esc(label)}</span><b>${pts > 0 ? '+' : '−'}${Math.abs(pts)}</b></li>`).join('');
+      const best = document.getElementById('score-best');
+      best.className = 'score-best' + (o.new_record ? ' record' : '');
+      best.textContent = o.new_record
+        ? (o.best_before == null ? 'NEW HIGH SCORE! The first one on the board.' : 'NEW HIGH SCORE! The old one was ' + o.best_before + '.')
+        : o.score.total === o.best_before ? 'You tied the high score of ' + o.best_before + '.'
+        : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
+    }
     overlay.hidden = false;
   }
   document.getElementById('play-again').onclick = () => emit('new_game', {});

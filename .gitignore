@@ -6,3 +6,7 @@
 # python
 .venv/
 __pycache__/
+
+# local high score
+highscore.json
+highscore.json.tmp

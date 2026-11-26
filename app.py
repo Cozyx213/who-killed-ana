@@ -7,6 +7,7 @@ The page only receives what a player is allowed to see, and sends back what the 
 Run from this folder:  .venv/bin/streamlit run app.py
 """
 import logging
+import time
 import uuid
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import streamlit.components.v1 as components
 
 import game as g
 import llm
+import scores
 
 ROOT = Path(__file__).resolve().parent
 PROOF_NEEDED = 2  # how many of motive, method and time the player must prove before an arrest
@@ -64,6 +66,8 @@ def new_game():
     st.session_state.chats = {n: [["them", g.BY_NAME[n]["opener"]]] for n in game["cast"]}
     st.session_state.police = {"accused": None, "messages": [], "proven": dict.fromkeys(g.POINTS, False)}
     st.session_state.outcome = None
+    # What the score is worked out from, see game.score_game.
+    st.session_state.stats = {"started": time.time(), "suspect_msgs": 0, "police_msgs": 0, "refused": 0}
     # Debug: shows only in the terminal running Streamlit, never in the players' browser.
     motive, method, when = g.reveal(game)
     personalities = ", ".join(f"{n}={game['personalities'][n]['title']}" for n in game["cast"])
@@ -83,10 +87,12 @@ def public_state():
     dealt and the game master API is not called until Start is pressed.
     """
     if not st.session_state.get("game"):
-        return {"started": False, "game_id": None, "handled": st.session_state.last_handled}
+        return {"started": False, "game_id": None, "handled": st.session_state.last_handled,
+                "high_score": scores.best()}
     game, police, outcome = st.session_state.game, st.session_state.police, st.session_state.outcome
     return {
         "started": True,
+        "high_score": scores.best(),
         "game_id": st.session_state.game_id,
         "victim": g.VICTIM,
         "cast": sorted(({"name": n, "avatar": g.BY_NAME[n]["avatar"]} for n in game["cast"]),
@@ -131,6 +137,7 @@ def handle(event):
 
     if kind == "chat" and event.get("to") in game["cast"] and text:
         text = text[:SUSPECT_MAX_TEXT]  # the page already enforces this; the page is untrusted, so enforce it here too
+        st.session_state.stats["suspect_msgs"] += 1
         history = st.session_state.chats[event["to"]]
         history.append(["jake", text])
         history.append(answer(g.suspect_prompt(game, event["to"]), history))
@@ -140,6 +147,7 @@ def handle(event):
         police["messages"] += [["them", OFFICER_GREETING.format(accused=event["accused"])], case_file()]
 
     elif kind == "police" and police["accused"] and text:
+        st.session_state.stats["police_msgs"] += 1
         police["messages"].append(["jake", text])
         statements = [t for who, t in police["messages"] if who == "jake"]
         try:
@@ -153,10 +161,16 @@ def handle(event):
 
     elif kind == "arrest" and police["accused"]:
         result = g.decide_arrest(game, police["accused"], police["proven"], PROOF_NEEDED)
+        stats = st.session_state.stats
         if result == "refused":
+            stats["refused"] += 1
             police["messages"] += [["them", ARREST_REFUSED], case_file()]
         else:
-            st.session_state.outcome = {"result": result, "accused": police["accused"]}
+            outcome = {"result": result, "accused": police["accused"]}
+            if result == "solved":  # only a solved case is scored; the high score is saved here, once
+                outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, time.time() - stats["started"])
+                outcome.update(scores.record(outcome["score"]["total"]))  # adds best_before and new_record
+            st.session_state.outcome = outcome
 
 
 if "game" not in st.session_state:

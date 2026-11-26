@@ -350,6 +350,40 @@ How to reply:
 - Plain text, one to three sentences, no lists or markdown. Never mention being an AI."""
 
 
+# ---------- scoring ----------
+# A solved case starts at SCORE_BASE. Every message, wrong move and minute costs a little, so a
+# quick, well-aimed investigation beats a long one. Proving more than the required points pays a bonus.
+SCORE_BASE = 1000
+SCORE_FLOOR = 100            # a solved case never scores less than this
+PER_SUSPECT_MESSAGE = 10     # each message Jake sends a suspect
+PER_POLICE_MESSAGE = 20      # each message Jake sends the police
+PER_REFUSED_ARREST = 100     # each time the police refuse to arrest for lack of proof
+PER_MINUTE = 5               # each full minute since the game started
+BONUS_PER_EXTRA_POINT = 150  # each proven point (motive, method, time) beyond the ones an arrest needs
+
+
+def score_game(stats, proven, needed, elapsed):
+    """Score for a solved case: {"total": int, "lines": [[label, points], ...]}.
+
+    stats counts suspect_msgs, police_msgs and refused arrests; elapsed is seconds.
+    The lines add up to the total, so the page can show exactly where the points went.
+    """
+    lines = [["Case solved", SCORE_BASE]]
+    for label, n, each in (("Suspect messages", stats["suspect_msgs"], PER_SUSPECT_MESSAGE),
+                           ("Police messages", stats["police_msgs"], PER_POLICE_MESSAGE),
+                           ("Arrests refused", stats["refused"], PER_REFUSED_ARREST),
+                           ("Minutes taken", int(elapsed // 60), PER_MINUTE)):
+        if n:
+            lines.append([f"{label} ({n})", -n * each])
+    extra = max(0, sum(proven.values()) - needed)
+    if extra:
+        lines.append([f"Extra proof ({extra})", extra * BONUS_PER_EXTRA_POINT])
+    raw = sum(points for _, points in lines)
+    if raw < SCORE_FLOOR:
+        lines.append(["Minimum score", SCORE_FLOOR - raw])
+    return {"total": max(raw, SCORE_FLOOR), "lines": lines}
+
+
 # ---------- the arrest ----------
 
 def decide_arrest(game, accused, proven, needed):
