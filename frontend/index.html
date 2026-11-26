@@ -812,6 +812,14 @@
   }
   .arrest-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
   .chat-form input:disabled { opacity: .5; }
+  /* character counter under the message box of each suspect chat (limit comes from app.py) */
+  .chat-form { flex-wrap: wrap; }
+  .char-count {
+    flex: 0 0 100%; order: 3; margin: -2px 4px 3px; text-align: right;
+    font-size: 13px; line-height: 1; color: var(--muted);
+  }
+  .char-count.warn { color: var(--yellow); }
+  .char-count.max { color: var(--red); font-weight: 700; }
   /* Streamlit shows this page in a frame with scrolling="no", so the page scrolls inside <body> instead. */
   html { overflow: hidden; }
   body { overflow-y: auto; }
@@ -1081,6 +1089,8 @@
     if (!S) return;
     const isPolice = key === POLICE;
     if (!isPolice && key !== S.victim && !S.chats[key]) return;
+    const isSuspect = !isPolice && key !== S.victim;   // only suspect messages are capped: each one is a chatbot call
+    const limit = S.chat_limit || 100;                 // the real cap is set in app.py and sent with the state
     if (!isPolice) selectNote(key);
     if (openChats.has(key)) {
       const c = openChats.get(key);
@@ -1102,13 +1112,22 @@
       <div class="chat-body"></div>
       ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn">&#128680; Request arrest</button></div>' : ''}
       <form class="chat-form">
-        <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="1000">
+        <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="${isSuspect ? limit : 1000}">
         <button type="submit" aria-label="Send" title="Send">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg>
         </button>
+        ${isSuspect ? `<div class="char-count" aria-hidden="true">0 / ${limit}</div>` : ''}
       </form>`;
     const c = { win, body: win.querySelector('.chat-body'), input: win.querySelector('input'),
-                status: win.querySelector('.who small'), sig: '' };
+                status: win.querySelector('.who small'), sig: '', count: win.querySelector('.char-count') };
+    c.updateCount = () => {
+      if (!c.count) return;
+      const n = c.input.value.length;
+      c.count.textContent = n + ' / ' + limit;
+      c.count.classList.toggle('warn', n >= limit * 0.8 && n < limit);
+      c.count.classList.toggle('max', n >= limit);
+    };
+    c.input.addEventListener('input', c.updateCount);
     win.querySelector('.chat-head').onclick = () => win.classList.toggle('min');
     win.querySelector('.close-btn').onclick = e => { e.stopPropagation(); closeChat(key); };
     win.querySelector('.chat-form').onsubmit = e => {
@@ -1116,6 +1135,7 @@
       const text = c.input.value.trim();
       if (!text || !S || S.outcome) return;
       c.input.value = '';
+      c.updateCount();
       if (key === S.victim) {
         victimSent.push(['jake', text], ['system', 'Not delivered']);
         refreshChat(key);

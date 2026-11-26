@@ -18,7 +18,8 @@ import llm
 
 ROOT = Path(__file__).resolve().parent
 PROOF_NEEDED = 2  # how many of motive, method and time the player must prove before an arrest
-MAX_TEXT = 1000  # longest chat message accepted from the page
+MAX_TEXT = 1000  # longest chat message accepted from the page (police chat)
+SUSPECT_MAX_TEXT = 100  # longest message Jake can send a suspect: keeps each chatbot call (and its history) small
 POLICE_NAME = "San Lorenzo Police"
 OFFICER_GREETING = ("San Lorenzo Police, Officer Santos speaking. You're reporting {accused} "
                     "in the death of Ana Reyes. What evidence do you have?")
@@ -93,6 +94,7 @@ def public_state():
         "posts": g.feed(game),
         "chats": st.session_state.chats,
         "victim_chat": VICTIM_CHAT,
+        "chat_limit": SUSPECT_MAX_TEXT,  # the page shows this as the suspect chat character counter
         "police": {"name": POLICE_NAME, "accused": police["accused"], "messages": police["messages"]},
         "outcome": outcome and {**outcome, "culprit": game["culprit"], "reveal": g.reveal(game)},
         "handled": st.session_state.last_handled,
@@ -128,6 +130,7 @@ def handle(event):
     text = str(event.get("text") or "").strip()[:MAX_TEXT]
 
     if kind == "chat" and event.get("to") in game["cast"] and text:
+        text = text[:SUSPECT_MAX_TEXT]  # the page already enforces this; the page is untrusted, so enforce it here too
         history = st.session_state.chats[event["to"]]
         history.append(["jake", text])
         history.append(answer(g.suspect_prompt(game, event["to"]), history))
