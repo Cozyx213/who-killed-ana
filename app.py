@@ -7,6 +7,7 @@ The page only receives what a player is allowed to see, and sends back what the 
 Run from this folder:  .venv/bin/streamlit run app.py
 """
 import logging
+import time
 import uuid
 from pathlib import Path
 
@@ -15,10 +16,12 @@ import streamlit.components.v1 as components
 
 import game as g
 import llm
+import scores
 
 ROOT = Path(__file__).resolve().parent
 PROOF_NEEDED = 2  # how many of motive, method and time the player must prove before an arrest
-MAX_TEXT = 1000  # longest chat message accepted from the page
+MAX_TEXT = 1000  # longest chat message accepted from the page (police chat)
+SUSPECT_MAX_TEXT = 100  # longest message Jake can send a suspect: keeps each chatbot call (and its history) small
 POLICE_NAME = "San Lorenzo Police"
 OFFICER_GREETING = ("San Lorenzo Police, Officer Santos speaking. You're reporting {accused} "
                     "in the death of Ana Reyes. What evidence do you have?")
@@ -53,24 +56,43 @@ kirkbook = components.declare_component("kirkbook", path=str(ROOT / "frontend"))
 
 def new_game():
     game = g.deal()
+    try:
+        game["story"] = llm.story(g.master_prompt(game))
+    except Exception:
+        log.exception("Game master failed; suspects will play without the shared story")
+        game["story"] = ""
     st.session_state.game = game
     st.session_state.game_id = uuid.uuid4().hex[:8]
     st.session_state.chats = {n: [["them", g.BY_NAME[n]["opener"]]] for n in game["cast"]}
     st.session_state.police = {"accused": None, "messages": [], "proven": dict.fromkeys(g.POINTS, False)}
     st.session_state.outcome = None
+    # What the score is worked out from, see game.score_game.
+    st.session_state.stats = {"started": time.time(), "suspect_msgs": 0, "police_msgs": 0, "refused": 0}
     # Debug: shows only in the terminal running Streamlit, never in the players' browser.
     motive, method, when = g.reveal(game)
+    personalities = ", ".join(f"{n}={game['personalities'][n]['title']}" for n in game["cast"])
     print(f"[game {st.session_state.game_id}] killer: {game['culprit']} | motive evidence: {game['motive_holder']}"
           f" | method evidence: {game['method_holder']}\n"
+          f"  personalities: {personalities}\n"
+          f"  story: {len(game['story'])} chars\n"
           f"  motive ({game['why']['id']} {game['why']['title']}): {motive}\n"
           f"  method ({game['how']['id']} {game['how']['title']}): {method}\n"
           f"  {when}", flush=True)
 
 
 def public_state():
-    """Everything the page may know. Never the killer, the case or the prompts, until the game is over."""
+    """Everything the page may know. Never the killer, the case or the prompts, until the game is over.
+
+    Before the player starts, the page only gets started=False: nothing is
+    dealt and the game master API is not called until Start is pressed.
+    """
+    if not st.session_state.get("game"):
+        return {"started": False, "game_id": None, "handled": st.session_state.last_handled,
+                "high_score": scores.best()}
     game, police, outcome = st.session_state.game, st.session_state.police, st.session_state.outcome
     return {
+        "started": True,
+        "high_score": scores.best(),
         "game_id": st.session_state.game_id,
         "victim": g.VICTIM,
         "cast": sorted(({"name": n, "avatar": g.BY_NAME[n]["avatar"]} for n in game["cast"]),
@@ -78,6 +100,7 @@ def public_state():
         "posts": g.feed(game),
         "chats": st.session_state.chats,
         "victim_chat": VICTIM_CHAT,
+        "chat_limit": SUSPECT_MAX_TEXT,  # the page shows this as the suspect chat character counter
         "police": {"name": POLICE_NAME, "accused": police["accused"], "messages": police["messages"]},
         "outcome": outcome and {**outcome, "culprit": game["culprit"], "reveal": g.reveal(game)},
         "handled": st.session_state.last_handled,
@@ -105,12 +128,16 @@ def handle(event):
     if kind == "new_game":
         new_game()
         return
+    if not st.session_state.game:  # start menu is up: only the Start button matters
+        return
     if st.session_state.outcome:  # game over: only a new game is allowed
         return
     game, police = st.session_state.game, st.session_state.police
     text = str(event.get("text") or "").strip()[:MAX_TEXT]
 
     if kind == "chat" and event.get("to") in game["cast"] and text:
+        text = text[:SUSPECT_MAX_TEXT]  # the page already enforces this; the page is untrusted, so enforce it here too
+        st.session_state.stats["suspect_msgs"] += 1
         history = st.session_state.chats[event["to"]]
         history.append(["jake", text])
         history.append(answer(g.suspect_prompt(game, event["to"]), history))
@@ -120,6 +147,7 @@ def handle(event):
         police["messages"] += [["them", OFFICER_GREETING.format(accused=event["accused"])], case_file()]
 
     elif kind == "police" and police["accused"] and text:
+        st.session_state.stats["police_msgs"] += 1
         police["messages"].append(["jake", text])
         statements = [t for who, t in police["messages"] if who == "jake"]
         try:
@@ -133,14 +161,24 @@ def handle(event):
 
     elif kind == "arrest" and police["accused"]:
         result = g.decide_arrest(game, police["accused"], police["proven"], PROOF_NEEDED)
+        stats = st.session_state.stats
         if result == "refused":
+            stats["refused"] += 1
             police["messages"] += [["them", ARREST_REFUSED], case_file()]
         else:
-            st.session_state.outcome = {"result": result, "accused": police["accused"]}
+            outcome = {"result": result, "accused": police["accused"]}
+            if result == "solved":  # only a solved case is scored; the high score is saved here, once
+                try:
+                    outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, time.time() - stats["started"])
+                    outcome.update(scores.record(outcome["score"]["total"]))  # adds best_before and new_record
+                except Exception:  # a scoring problem must never block the arrest itself
+                    log.exception("Scoring failed; the arrest still counts, without a score")
+                    outcome.pop("score", None)
+            st.session_state.outcome = outcome
 
 
 if "game" not in st.session_state:
-    new_game()
+    st.session_state.game = None  # the menu runs first; pressing Start is what spends an API call
     st.session_state.handled = []  # ids of page events already applied, kept across games
     st.session_state.last_handled = None
 
