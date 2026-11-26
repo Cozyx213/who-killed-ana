@@ -783,6 +783,7 @@
     </div>
     <p class="menu-hint" id="start-hint" hidden></p>
   </div>
+  <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Music on/off">&#9835;</button>
 </div>
 <audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
 
@@ -944,6 +945,23 @@
     text-shadow: 2px 2px 0 #000;
   }
   .menu-hint[hidden] { display: none; }
+  /* music on/off: bottom-right corner of the start screen */
+  .bgm-toggle {
+    position: absolute; right: 22px; bottom: 22px; z-index: 1;
+    width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer;
+    background: rgba(16, 12, 10, .88); color: var(--yellow);
+    border: 4px solid #000; box-shadow: 5px 5px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
+    font: 22px "Press Start 2P", monospace; line-height: 1;
+  }
+  .bgm-toggle:hover { background: rgba(30, 20, 17, .92); }
+  .bgm-toggle:active { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
+  .bgm-toggle:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  /* muted: dimmed note with a strike through it */
+  .bgm-toggle[aria-pressed="true"] { color: var(--muted); box-shadow: 5px 5px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .2); }
+  .bgm-toggle[aria-pressed="true"]::after {
+    content: ""; position: absolute; width: 68%; height: 4px;
+    background: var(--red); transform: rotate(-45deg);
+  }
   @media (prefers-reduced-motion: reduce) { .menu-title, .menu-start { animation: none; } }
   /* ---------- how to play popup ---------- */
   .menu-actions { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.5vh, 26px); width: 100%; }
@@ -1482,8 +1500,9 @@
   const bgm = document.getElementById('bgm');
   bgm.volume = 0.55;
   let bgmFading = false;
+  let bgmMuted = false;
   function playBgm() {
-    if (bgmFading || !bgm.paused) return;
+    if (bgmFading || bgmMuted || !bgm.paused) return;
     if (document.getElementById('start-menu').hidden) return;
     bgm.play().catch(() => {});  // blocked until the player interacts; the pointerdown below retries
   }
@@ -1497,6 +1516,20 @@
   }
   document.addEventListener('pointerdown', playBgm);
   playBgm();
+
+  // ---------- music toggle: bottom-right note button on the start screen ----------
+  const bgmBtn = document.getElementById('bgm-toggle');
+  bgmBtn.addEventListener('click', () => {
+    bgmMuted = !bgmMuted;
+    bgmBtn.setAttribute('aria-pressed', String(bgmMuted));
+    bgmBtn.setAttribute('aria-label', bgmMuted ? 'Turn music on' : 'Turn music off');
+    if (bgmMuted) {
+      bgm.pause();
+    } else if (!document.getElementById('start-menu').hidden && !bgmFading) {
+      bgm.volume = 0.55;
+      bgm.play().catch(() => {});
+    }
+  });
 
   // ---------- how to play popup ----------
   (() => {
