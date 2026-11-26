@@ -168,8 +168,12 @@ def handle(event):
         else:
             outcome = {"result": result, "accused": police["accused"]}
             if result == "solved":  # only a solved case is scored; the high score is saved here, once
-                outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, time.time() - stats["started"])
-                outcome.update(scores.record(outcome["score"]["total"]))  # adds best_before and new_record
+                try:
+                    outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, time.time() - stats["started"])
+                    outcome.update(scores.record(outcome["score"]["total"]))  # adds best_before and new_record
+                except Exception:  # a scoring problem must never block the arrest itself
+                    log.exception("Scoring failed; the arrest still counts, without a score")
+                    outcome.pop("score", None)
             st.session_state.outcome = outcome
 
 
