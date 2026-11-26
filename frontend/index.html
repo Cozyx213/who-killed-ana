@@ -818,6 +818,19 @@
     flex: 0 0 100%; order: 3; margin: -2px 4px 3px; text-align: right;
     font-size: 13px; line-height: 1; color: var(--muted);
   }
+  /* typing indicator: three dots that hop up and down one after another */
+  .msg.typing { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; }
+  .msg.typing i {
+    display: block; width: 8px; height: 8px; background: var(--muted);
+    animation: typing-hop 1.2s ease-in-out infinite;
+  }
+  .msg.typing i:nth-child(2) { animation-delay: .15s; }
+  .msg.typing i:nth-child(3) { animation-delay: .3s; }
+  @keyframes typing-hop {
+    0%, 55%, 100% { transform: translateY(0); background: var(--muted); }
+    25% { transform: translateY(-6px); background: var(--text); }
+  }
+  @media (prefers-reduced-motion: reduce) { .msg.typing i { animation: none; } }
   .char-count.warn { color: var(--yellow); }
   .char-count.max { color: var(--red); font-weight: 700; }
   /* Streamlit shows this page in a frame with scrolling="no", so the page scrolls inside <body> instead. */
@@ -909,7 +922,9 @@
   const queue = [];      // waiting to be sent
   let inflight = null;   // sent; Python is still working on it
   let inflightSince = 0;
+  const sentAt = {};     // chat key -> when the player last sent something there (for the typing delay)
   function emit(type, data) {
+    if (data && data.chat) sentAt[data.chat] = Date.now();
     queue.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), type }, data));
     pump();
     refreshChats();
@@ -1134,6 +1149,7 @@
       e.preventDefault();
       const text = c.input.value.trim();
       if (!text || !S || S.outcome) return;
+      if ((isSuspect || isPolice) && c.busy) return;   // wait for the reply before sending the next message
       c.input.value = '';
       c.updateCount();
       if (key === S.victim) {
@@ -1161,8 +1177,12 @@
 
   function closeChat(key) {
     const c = openChats.get(key);
-    if (c) { c.win.remove(); openChats.delete(key); }
+    if (c) { clearTimeout(c.holdTimer); c.win.remove(); openChats.delete(key); }
   }
+
+  // ---------- simulated typing: a suspect's (or the officer's) reply stays behind the ••• bubble for a moment ----------
+  // Counted from the moment Jake pressed send, so a slow model call isn't delayed any further.
+  function replyDelay(text) { return Math.min(3000, 800 + String(text).length * 25 + Math.random() * 500); }
 
   function refreshChats() { for (const key of openChats.keys()) refreshChat(key); }
 
@@ -1171,8 +1191,29 @@
     if (!c || !S) return;
     const isPolice = key === POLICE;
     const pending = waiting(key);
-    const msgs = historyOf(key).concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
-    const typing = pending.length > 0;
+    let hist = historyOf(key);
+    let held = false;   // a reply has arrived but is still "being typed"
+    if (key !== S.victim) {
+      if (c.revealed === undefined || c.revealed > hist.length) c.revealed = hist.length;  // what was already on screen
+      const i = hist.findIndex((m, n) => n >= c.revealed && m[0] !== 'jake');
+      if (i >= 0 && hist[i][0] === 'them') {
+        if (!c.hold || c.hold.at !== i) c.hold = { at: i, readyAt: (sentAt[key] || Date.now()) + replyDelay(hist[i][1]) };
+        const wait = c.hold.readyAt - Date.now();
+        if (wait > 0) {
+          hist = hist.slice(0, i);   // show Jake's message, hold back the reply
+          held = true;
+          clearTimeout(c.holdTimer);
+          c.holdTimer = setTimeout(() => refreshChat(key), wait + 20);
+        } else {
+          c.revealed = hist.length;
+        }
+      } else if (i >= 0) {
+        c.revealed = hist.length;    // errors ("Message not delivered") show right away
+      }
+    }
+    const msgs = hist.concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
+    const typing = pending.length > 0 || held;
+    c.busy = typing;
     const over = !!S.outcome;
 
     c.status.textContent = isPolice ? (S.police.accused ? 'Reporting ' + S.police.accused : 'Connecting...')
@@ -1195,7 +1236,13 @@
   function addMsg(body, who, text) {
     const m = document.createElement('div');
     m.className = 'msg ' + ({ jake: 'me', system: 'note', typing: 'them typing' }[who] || 'them');
-    m.textContent = text;
+    if (who === 'typing') {
+      m.setAttribute('role', 'img');
+      m.setAttribute('aria-label', 'typing');
+      m.innerHTML = '<i></i><i></i><i></i>';
+    } else {
+      m.textContent = text;
+    }
     body.appendChild(m);
   }
 
