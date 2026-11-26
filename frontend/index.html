@@ -771,19 +771,17 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- Start menu: no game is dealt (and the game master API is not called) until the player starts -->
+<!-- Start menu: full-bleed art behind an HTML title and the button. Nothing is dealt
+     (and the game master API is not called) until the player presses the button. -->
 <div class="start-menu" id="start-menu">
-  <div class="menu-card">
-    <div class="menu-tape"><b>CASE FILE &mdash; SAN LORENZO PD</b></div>
-    <div class="menu-sub">A PIXEL MURDER MYSTERY</div>
+  <div class="menu-panel">
     <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
-    <p class="menu-story">Ana Reyes was found dead after class at San Lorenzo.<br>
-      Five classmates are being questioned.<br><b>One of them is lying.</b></p>
     <p class="menu-high" id="menu-high" hidden></p>
     <button class="menu-start" id="start-btn" type="button">START GAME</button>
-    <p class="menu-hint" id="start-hint">A fresh case every game: five suspects, one killer. Get the evidence. Make the arrest.</p>
+    <p class="menu-hint" id="start-hint" hidden></p>
   </div>
 </div>
+<audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
 
 <!-- End of game -->
 <div class="overlay" id="overlay" hidden>
@@ -864,57 +862,50 @@
   .score-lines li.gain b { color: var(--green); }
   .score-best { margin: 0; font-size: 15px; color: var(--muted); }
   .score-best.record { font: 11px/1.6 "Press Start 2P", monospace; color: var(--yellow); animation: candle 2.5s infinite; }
-  .menu-high { margin: -8px 0 22px; font: 11px "Press Start 2P", monospace; color: var(--yellow); }
-  .menu-high[hidden] { display: none; }
   .overlay-btn {
     margin-top: 8px; padding: 12px 18px; background: var(--blue); color: #fff; cursor: pointer;
     border: 3px solid var(--px); box-shadow: 4px 4px 0 var(--px);
     font: 11px "Press Start 2P", monospace;
   }
-  /* ---------- start menu ---------- */
+  /* ---------- start menu: full-bleed art, HTML title above the button ---------- */
   .start-menu {
-    position: fixed; inset: 0; z-index: 200; overflow-y: auto;
-    background:
-      radial-gradient(ellipse at 50% 28%, rgba(255, 68, 102, .14), transparent 62%),
-      var(--bg);
-    display: grid; place-items: center; padding: 24px 16px;
+    position: fixed; inset: 0; z-index: 200;
+    background: #0a0708 url("start_screen_bg.jpg") center / cover no-repeat;
   }
   .start-menu[hidden] { display: none; }
-  .menu-card {
-    width: min(640px, 100%); padding: 0 32px 36px; text-align: center;
-    background: var(--surface); border: 4px solid var(--px);
-    box-shadow: 10px 10px 0 rgba(0, 0, 0, .65);
+  /* sits in the dark sky above the crime-scene tape */
+  .menu-panel {
+    position: absolute; left: 50%; top: 7%; transform: translateX(-50%);
+    width: min(760px, 94%); display: flex; flex-direction: column; align-items: center;
+    text-align: center;
   }
-  .menu-tape {
-    margin: 0 -32px 26px; padding: 12px;
-    background: repeating-linear-gradient(-45deg, var(--yellow) 0 16px, #111 16px 32px);
-    border-bottom: 4px solid var(--px);
-  }
-  .menu-tape b {
-    display: inline-block; background: #000; color: var(--yellow);
-    font: 10px "Press Start 2P", monospace; padding: 7px 10px;
-    border: 2px solid var(--yellow);
-  }
-  .menu-sub { font: 10px "Press Start 2P", monospace; color: var(--red); margin-bottom: 16px; }
   .menu-title {
-    font: 400 clamp(22px, 7vw, 36px)/1.5 "Press Start 2P", monospace;
+    font: 400 clamp(24px, 6.5vw, 44px)/1.45 "Press Start 2P", monospace;
     color: var(--yellow); text-shadow: 4px 4px 0 var(--red), 8px 8px 0 #000;
-    margin: 0 0 20px;
+    margin: 0 0 22px;
     animation: candle 4.5s infinite;
   }
   @keyframes candle { 0%, 100% { opacity: 1; } 93% { opacity: 1; } 95% { opacity: .72; } 97% { opacity: 1; } 99% { opacity: .85; } }
-  @media (prefers-reduced-motion: reduce) { .menu-title { animation: none; } }
-  .menu-story { font-size: 17px; line-height: 1.7; color: var(--muted); margin-bottom: 28px; }
-  .menu-story b { color: var(--text); }
+  .menu-high { margin: 0 0 18px; font: 11px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
+  .menu-high[hidden] { display: none; }
+  /* deliberately muted: dark plate + yellow text instead of the loud red fill */
   .menu-start {
-    padding: 16px 26px; background: var(--red); color: #fff; cursor: pointer;
-    border: 4px solid var(--px); box-shadow: 6px 6px 0 var(--px);
+    padding: 16px 26px; background: rgba(16, 12, 10, .88); color: var(--yellow); cursor: pointer;
+    border: 4px solid #000; box-shadow: 6px 6px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
     font: 14px "Press Start 2P", monospace;
+    animation: menu-pulse 2.6s ease-in-out infinite;
   }
-  .menu-start:hover { background: #ff6b85; }
-  .menu-start:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--px); }
-  .menu-start:disabled { opacity: .65; cursor: wait; transform: none; }
-  .menu-hint { margin-top: 20px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+  @keyframes menu-pulse { 0%, 100% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.45); } 50% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.85); } }
+  .menu-start:hover { background: rgba(30, 20, 17, .92); }
+  .menu-start:active { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); animation: none; }
+  .menu-start:disabled { opacity: .8; cursor: wait; animation: none; }
+  .menu-hint {
+    margin: 18px 0 0; width: min(560px, 100%);
+    font: 11px/1.8 "Press Start 2P", monospace; color: var(--yellow);
+    text-shadow: 2px 2px 0 #000;
+  }
+  .menu-hint[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .menu-title, .menu-start { animation: none; } }
 </style>
 
 <script>
@@ -987,6 +978,7 @@
     high.hidden = state.high_score == null;
     high.textContent = 'HIGH SCORE: ' + state.high_score;
     if (state.started === false) return;  // menu only: the game world isn't drawn yet
+    fadeBgm();
     if (fresh) {
       gameId = state.game_id;
       queue.length = 0;
@@ -1376,9 +1368,9 @@
     const b = document.getElementById('start-btn');
     b.disabled = busy;
     b.textContent = busy ? 'WRITING THE CASE...' : 'START GAME';
-    document.getElementById('start-hint').textContent = busy
-      ? 'The game master is writing your story...'
-      : 'A fresh case every game: five suspects, one killer. Get the evidence. Make the arrest.';
+    const hint = document.getElementById('start-hint');
+    hint.textContent = busy ? 'The game master is writing your story...' : '';
+    hint.hidden = !busy;
   }
   document.getElementById('start-btn').onclick = () => {
     const b = document.getElementById('start-btn');
@@ -1386,6 +1378,28 @@
     setStartBusy(true);
     emit('new_game', {});
   };
+
+  // ---------- menu music ----------
+  // Browsers block autoplay, so try on load and again on the first pointer press;
+  // the music fades out once the game world replaces the menu.
+  const bgm = document.getElementById('bgm');
+  bgm.volume = 0.55;
+  let bgmFading = false;
+  function playBgm() {
+    if (bgmFading || !bgm.paused) return;
+    if (document.getElementById('start-menu').hidden) return;
+    bgm.play().catch(() => {});  // blocked until the player interacts; the pointerdown below retries
+  }
+  function fadeBgm() {
+    if (bgm.paused || bgmFading) return;
+    bgmFading = true;
+    const t = setInterval(() => {
+      bgm.volume = Math.max(0, bgm.volume - 0.06);
+      if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; clearInterval(t); }
+    }, 60);
+  }
+  document.addEventListener('pointerdown', playBgm);
+  playBgm();
 
   // ---------- start ----------
   ST.ready();
