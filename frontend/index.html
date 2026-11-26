@@ -910,50 +910,43 @@
     background: #0a0708 url("start_screen_bg.jpg") center / cover no-repeat;
   }
   .start-menu[hidden] { display: none; }
-  /* sits in the dark sky above the crime-scene tape */
+  /* fills the screen so the title and buttons use the empty space */
   .menu-panel {
-    position: absolute; left: 50%; top: 7%; transform: translateX(-50%);
-    width: min(760px, 94%); display: flex; flex-direction: column; align-items: center;
-    text-align: center;
+    position: absolute; inset: 0; padding: 6vh 16px 9vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(18px, 3.5vh, 40px); text-align: center;
   }
   .menu-title {
-    font: 400 clamp(24px, 6.5vw, 44px)/1.45 "Press Start 2P", monospace;
-    color: var(--yellow); text-shadow: 4px 4px 0 var(--red), 8px 8px 0 #000;
-    margin: 0 0 22px;
+    font: 400 clamp(30px, 9vw, 72px)/1.35 "Press Start 2P", monospace;
+    color: var(--yellow); text-shadow: 5px 5px 0 var(--red), 10px 10px 0 #000;
+    margin: 0;
     animation: candle 4.5s infinite;
   }
   @keyframes candle { 0%, 100% { opacity: 1; } 93% { opacity: 1; } 95% { opacity: .72; } 97% { opacity: 1; } 99% { opacity: .85; } }
-  .menu-high { margin: 0 0 18px; font: 11px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
+  .menu-high { margin: 0; font: 13px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
   .menu-high[hidden] { display: none; }
-  /* deliberately muted: dark plate + yellow text instead of the loud red fill */
-  .menu-start {
-    padding: 16px 26px; background: rgba(16, 12, 10, .88); color: var(--yellow); cursor: pointer;
+  /* both menu buttons share one look: dark plate, yellow text, red inner ring */
+  .menu-start, .menu-how {
+    width: min(500px, 92%); padding: 22px 30px;
+    background: rgba(16, 12, 10, .88); color: var(--yellow); cursor: pointer;
     border: 4px solid #000; box-shadow: 6px 6px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
-    font: 14px "Press Start 2P", monospace;
-    animation: menu-pulse 2.6s ease-in-out infinite;
+    font: 16px "Press Start 2P", monospace;
   }
+  .menu-start { animation: menu-pulse 2.6s ease-in-out infinite; }
   @keyframes menu-pulse { 0%, 100% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.45); } 50% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.85); } }
-  .menu-start:hover { background: rgba(30, 20, 17, .92); }
-  .menu-start:active { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); animation: none; }
-  .menu-start:disabled { opacity: .8; cursor: wait; animation: none; }
+  .menu-start:hover, .menu-how:hover:not(:disabled) { background: rgba(30, 20, 17, .92); }
+  .menu-start:active, .menu-how:active:not(:disabled) { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); animation: none; }
+  .menu-start:disabled, .menu-how:disabled { opacity: .8; cursor: wait; animation: none; }
+  .menu-how:focus-visible, .howto-close:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
   .menu-hint {
-    margin: 18px 0 0; width: min(560px, 100%);
-    font: 11px/1.8 "Press Start 2P", monospace; color: var(--yellow);
+    margin: 0; width: min(560px, 100%);
+    font: 12px/1.8 "Press Start 2P", monospace; color: var(--yellow);
     text-shadow: 2px 2px 0 #000;
   }
   .menu-hint[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { .menu-title, .menu-start { animation: none; } }
   /* ---------- how to play popup ---------- */
-  .menu-actions { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-  .menu-how {
-    padding: 12px 20px; background: var(--surface-2); color: var(--yellow); cursor: pointer;
-    border: 4px solid var(--px); box-shadow: 5px 5px 0 var(--px);
-    font: 11px "Press Start 2P", monospace;
-  }
-  .menu-how:hover:not(:disabled) { background: var(--hover); }
-  .menu-how:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--px); }
-  .menu-how:disabled { opacity: .45; cursor: not-allowed; }
-  .menu-how:focus-visible, .howto-close:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  .menu-actions { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.5vh, 26px); width: 100%; }
   .howto {
     position: fixed; inset: 0; z-index: 300; padding: 16px; overflow-y: auto;
     background: rgba(0, 0, 0, .82); display: grid; place-items: center;
