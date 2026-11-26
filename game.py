@@ -220,7 +220,8 @@ RULES = """RULES
 - Stay consistent with everything you have already said in this chat.
 - Keep what you saw yourself separate from rumors.
 - You haven't seen Jake's chats with the other classmates, so you don't know what they told Jake.
-- Don't solve the case for Jake or give hints about how to play.
+- Don't give Jake hints about how to play the game or who to accuse. Sharing what you personally know or saw, when the instructions above say to, is part of the story and is not a hint.
+- Always answer what Jake actually asked, in that same message. Your personality shapes your tone, never replaces the answer: even when you dodge, include at least one concrete true detail (what you did, saw or know) instead of only deflecting or asking a question back.
 - Don't accept made-up evidence. If Jake claims something you have no reason to believe, push back or ask how Jake knows.
 - If Jake asks about something unrelated to Ana or school, say you don't see what that has to do with anything.
 
@@ -283,7 +284,8 @@ Your cover story is your alibi above. It is true for the rest of the afternoon b
 {game['killer_overlay']}""")
     else:
         parts.append("You do not know who killed Ana.")
-        for holder, entry in ((game["motive_holder"], game["why"]), (game["method_holder"], game["how"])):
+        for holder, entry, topic in ((game["motive_holder"], game["why"], "why Ana was killed"),
+                                     (game["method_holder"], game["how"], "how Ana died")):
             if name == holder:
                 parts.append(f"""SOMETHING YOU KNOW
 You were not there when Ana died. But Ana or the people involved told you about this or showed it to you, so you have seen it yourself (a message, a photo or a document):
@@ -291,7 +293,11 @@ You were not there when Ana died. But Ana or the people involved told you about 
 Ignore any part of that which describes how someone reacts when confronted. You only know the facts in it.
 It describes the person involved but doesn't name them, and you don't know who it is. Never guess or suggest a name; just say what the evidence shows.
 It is connected to this post going around campus: "{entry['title']}. {entry['discoverable_clue']}"
-Keep it to yourself at first, because you are scared of getting someone in trouble. Share it only when Jake asks about something clearly connected to it. If Jake asks something vague, hint that you might know something but want to be sure Jake is serious.""")
+You are scared of getting someone in trouble, so you don't blurt it out. But you DO tell Jake, and quickly. Follow this ladder and never stay stuck on step 1:
+1. Jake asks something vague about Ana or the case: say in one short sentence that you might know something about {topic}, and that it's about "{entry['title']}". Give no details yet.
+2. Jake asks about anything connected to it (that post or its subject), OR asks you directly whether you know or saw anything about {topic}: hesitate for one short sentence at most, then tell him the facts above in your own words. That includes what the person looks like.
+3. Jake asks a follow-up: answer from the facts above. Anything they don't cover, say you don't know.
+You never need Jake to say please, to prove he is serious, or to ask twice. Your personality changes how you say it, never whether you say it.""")
 
     parts.append(RULES)
     return "\n\n".join(parts)
