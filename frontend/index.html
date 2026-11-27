@@ -784,9 +784,9 @@
       <div class="menu-diff" id="menu-diff" hidden>
         <p class="menu-diff-label">PICK YOUR DIFFICULTY</p>
         <div class="menu-diff-row">
-          <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i></button>
-          <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i></button>
-          <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i></button>
+          <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
+          <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
+          <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
         </div>
         <button class="menu-back" id="back-btn" type="button">BACK</button>
       </div>
@@ -988,6 +988,7 @@
   }
   .menu-diff-btn b { font-weight: 400; }
   .menu-diff-btn i { font: 9px/1.4 "Press Start 2P", monospace; font-style: normal; color: rgba(255, 255, 255, .8); }
+  .menu-diff-desc { font: 9px/1.7 "Press Start 2P", monospace; color: rgba(255, 255, 255, .6); }
   .menu-diff-btn:hover:not(:disabled) { background: rgba(30, 20, 17, .92); }
   .menu-diff-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
   .menu-diff-btn:disabled { opacity: .8; cursor: wait; }
@@ -1536,6 +1537,7 @@
   const diffBox = document.getElementById('menu-diff');
   function showPicker(show) {
     document.getElementById('start-btn').hidden = show;
+    document.getElementById('how-btn').hidden = show;  // the rules button would crowd the level plates
     diffBox.hidden = !show;
     if (!show) document.querySelectorAll('.menu-diff-btn.chosen').forEach(x => x.classList.remove('chosen'));
   }
