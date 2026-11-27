@@ -17,6 +17,55 @@ VICTIM = "Ana Reyes"
 CAST_SIZE = 5
 POINTS = ("motive", "method", "time")
 
+# ---------- difficulty ----------
+# Picked on the start screen before the case is dealt. The level sets how many
+# public clue posts the feed carries, how willing suspects are to talk, and how
+# hard the killer is to push. Ordered easiest to hardest: chismosa (Medium) is
+# the level the prompts were tuned on, and the default for anything unknown
+# (the page is untrusted, so a bad value must not break the deal).
+DIFFICULTIES = ("tambay", "chismosa", "marites")
+DEFAULT_DIFFICULTY = "chismosa"
+
+# What each level changes in the prompts; chismosa keeps them exactly as written.
+# How much a suspect gives away about their own secret (the secret itself is in students.py).
+SECRETS = {
+    "tambay": ("You're bad at keeping this kind of thing: if Jake asks about it directly even once, "
+               "admit it in that same reply — no stalling."),
+    "chismosa": ("Don't volunteer it. Deny or dodge at first. Admit it only if Jake asks about it "
+                 "directly a second time or shows Jake already knows part of it."),
+    "marites": ("Don't volunteer it. Deny or dodge at first. Even on a direct question, make Jake "
+                "push: admit it only on the second direct question, or when Jake already knows part of it."),
+}
+
+# The info ladder a holder of motive/method evidence follows ({topic} = what they
+# know, {title} = the campus post it is connected to). Never changes whether a
+# holder tells Jake, only how fast and how much prodding it takes.
+LADDERS = {
+    "tambay": """You want to help Jake find out what happened, so you don't play games about it. Follow this ladder:
+1. Jake asks something vague about Ana or the case: say in one short sentence that you know something about {topic}, and that it's about "{title}". Give no details yet.
+2. Jake asks about anything connected to it (that post or its subject), OR asks you directly whether you know or saw anything about {topic}: tell him the facts above in your own words right away, with no hesitation. That includes what the person looks like.
+3. Jake asks a follow-up: answer from the facts above. Anything they don't cover, say you don't know.
+If two messages go by without Jake asking about it, bring {topic} up yourself. You never need Jake to say please or to ask twice. Your personality changes how you say it, never whether you say it.""",
+    "chismosa": """You are scared of getting someone in trouble, so you don't blurt it out. But you DO tell Jake, and quickly. Follow this ladder and never stay stuck on step 1:
+1. Jake asks something vague about Ana or the case: say in one short sentence that you might know something about {topic}, and that it's about "{title}". Give no details yet.
+2. Jake asks about anything connected to it (that post or its subject), OR asks you directly whether you know or saw anything about {topic}: hesitate for one short sentence at most, then tell him the facts above in your own words. That includes what the person looks like.
+3. Jake asks a follow-up: answer from the facts above. Anything they don't cover, say you don't know.
+You never need Jake to say please, to prove he is serious, or to ask twice. Your personality changes how you say it, never whether you say it.""",
+    "marites": """You are scared of getting someone in trouble, and you make Jake work for every piece. Follow this ladder and never stay stuck on step 1:
+1. Jake asks something vague about Ana or the case: say in one short sentence that you may know something about {topic}, and that it's about "{title}". Give no details yet.
+2. Jake asks you directly whether you know or saw anything about {topic}, or asks what "{title}" is about or what is in it: dodge with one short sentence at most, then tell him the facts above in your own words. That includes what the person looks like. A question about something merely nearby does not count — stay on step 1 until he asks about {topic} itself.
+3. Jake asks a follow-up: answer from the facts above. Anything they don't cover, say you don't know.
+Even here you never stall forever: on a direct question, one dodge at most, then the truth. Your personality changes how you say it, never whether you say it.""",
+}
+
+# Extra instructions appended to the killer overlay from personalities.txt in deal().
+# Chismosa adds nothing: the base block already reads at Medium.
+KILLER_TALK = {
+    "tambay": """DIFFICULTY — EASY: You are a bad liar, and this overrides the usual order above. The first time Jake confronts you with one of your clues, admit a true detail from it right away instead of explaining it away. If Jake has two of your clues in the same conversation, let one true sentence about the case slip, then take it back. Never the fatal part, never your alibi, never the exact window.""",
+    "chismosa": "",
+    "marites": """DIFFICULTY — HARD: You are harder to push than the usual order above, and this overrides it. You give ground only when Jake asks you the same thing twice in a row, or already has two of your clues in the conversation — and then only a harmless detail, never the fatal part. Until then stay surprised, explain it away, and steer the talk to the others. Never volunteer anything, and never repeat a clue Jake hasn't shown you.""",
+}
+
 # ---------- case bank ----------
 
 ENTRY = re.compile(r"^(WHY|WHEN|HOW)(\d+)\s+—\s+(.+)$")  # e.g. "WHY01 — The receipt for 24 shirts"
@@ -94,7 +143,10 @@ def fill(text, culprit, habit=None):
 
 # ---------- dealing a game ----------
 
-def deal(rng=random):
+def deal(difficulty=None, rng=random):
+    """Deal one game at the picked difficulty; unknown values play as Medium."""
+    if difficulty not in DIFFICULTIES:
+        difficulty = DEFAULT_DIFFICULTY
     bank = load_case_bank()
     personalities, killer_overlay = load_personalities()
     cast = rng.sample(STUDENTS, CAST_SIZE)
@@ -105,43 +157,99 @@ def deal(rng=random):
     # 5 of the 10 personalities, one per suspect in cast order. The killer overlay
     # is not picked here: it goes to whoever turns out to be the culprit.
     picked = rng.sample(personalities, CAST_SIZE)
-    return {
+    if KILLER_TALK[difficulty]:
+        killer_overlay = killer_overlay + "\n\n" + KILLER_TALK[difficulty]
+    game = {
         "cast": [s["name"] for s in cast],
         "culprit": culprit["name"],
         "motive_holder": motive_holder["name"],
         "method_holder": method_holder["name"],
+        "difficulty": difficulty,
         "why": rng.choice(bank["WHY"]),
         "when": rng.choice(bank["WHEN"]),
         "how": rng.choice(bank["HOW"]),
-        "vigil_by": rng.choice(cast)["name"],  # anyone, so the post rules nobody out
         "personalities": {s["name"]: p for s, p in zip(cast, picked)},
         "killer_overlay": killer_overlay,
         "template": rng.choice(load_templates()),
     }
+    game["posts"] = build_posts(game, rng)  # dealt once here, so reruns never change the feed
+    return game
+
+
+def build_posts(game, rng=random):
+    """The KirkBook feed for one game: only things everyone could know.
+
+    Every post carries one of the four public facts — how Ana was found, when
+    she was last seen, and the two Freedom Wall clues — so reading the feed
+    always moves the arrest forward. The official posts are on every level;
+    the class-chatter versions of the same clues join on Chismosa and below,
+    and the post that joins the two time facts up only on Tambay. Each post
+    rewords its clue from a small pool, and the engagement counts jitter per
+    game, so no two feeds read the same.
+    """
+    why, how, when = game["why"], game["how"], game["when"]
+    level = DIFFICULTIES.index(game.get("difficulty", DEFAULT_DIFFICULTY))
+    # Any classmate may carry the chatter, so posting never points at anyone.
+    c1, c2, c3 = rng.sample(game["cast"], 3)
+
+    def engage(likes, comments, shares):
+        j = lambda n: rng.randint(n - max(1, n // 12), n + max(1, n // 12))
+        return {"likes": j(likes), "comments": j(comments), "shares": j(shares)}
+
+    posts = [
+        {"tier": "marites", "author": "San Lorenzo Herald", "verified": True, "time": "18h",
+         "text": f"BREAKING: San Lorenzo student Ana Reyes has been found dead. {when['discovery']}",
+         "img": "posts/news.png", "tall": True,
+         "alt": "A news anchor reporting the story from the San Lorenzo desk",
+         **engage(4821, 913, 2104)},
+        {"tier": "marites", "author": "San Lorenzo Herald", "verified": True, "time": "15h",
+         "text": f"UPDATE: Police have confirmed the last time Ana was seen alive. {when['last_confirmed_sighting']}",
+         **engage(2310, 486, 731)},
+        # The 3:30 dismissal is the one time the case bank makes public, so the
+        # appeal can push the player at the window without leaking it.
+        {"tier": "marites", "author": "San Lorenzo Herald", "verified": True, "time": "13h",
+         "text": "POLICE APPEAL: Ana was still inside the school after the 3:30 p.m. dismissal. "
+                 "Anyone who saw her in the building after that, Officer Santos wants to hear from you.",
+         **engage(1740, 302, 486)},
+        {"tier": "marites", "author": "San Lorenzo Freedom Wall", "verified": True, "time": "9h",
+         "text": f"{why['title']}. {why['discoverable_clue']}",
+         "img": "posts/phone.png", "alt": "A phone with the photo everyone is sharing",
+         **engage(1893, 640, 512)},
+        {"tier": "chismosa", "author": c1, "time": "8h",
+         "text": rng.choice([
+             f'On the Freedom Wall right now: "{why["title"]}" — {why["discoverable_clue"]} Read that twice.',
+             f'{why["discoverable_clue"]} Everyone is arguing about "{why["title"]}" but nobody says what it means.',
+             f'About "{why["title"]}": {why["discoverable_clue"]} Who is going to say it out loud?',
+         ]),
+         **engage(640, 231, 74)},
+        {"tier": "marites", "author": "San Lorenzo Freedom Wall", "verified": True, "time": "6h",
+         "text": f"{how['title']}. {how['discoverable_clue']}",
+         **engage(1207, 388, 204)},
+        {"tier": "chismosa", "author": c2, "time": "5h",
+         "text": rng.choice([
+             f'The other post going around: "{how["title"]}" — {how["discoverable_clue"]} Read it twice.',
+             f'Everyone keeps sharing "{how["title"]}" like it is nothing. {how["discoverable_clue"]}',
+         ]),
+         **engage(512, 176, 61)},
+        {"tier": "tambay", "author": c3, "time": "3h",
+         "text": "Connect the two Herald posts: the last time Ana was seen alive, and the time she was "
+                 "found. Everything that matters happened between those two. Candle lighting for Ana "
+                 "tonight at 6, by the flagpole — wear white, and come with anything you saw in between.",
+         "img": "posts/vigil.png",
+         "alt": "Candles lit around a framed photo with a black ribbon",
+         **engage(1204, 187, 96)},
+    ]
+    # "tier" is the hardest level the post appears on: Tambay shows them all,
+    # Marites only the ones marked Marites.
+    return [p for p in posts if level <= DIFFICULTIES.index(p.pop("tier"))]
 
 
 def feed(game):
-    """Public posts for the KirkBook feed. Only things everyone could know."""
-    why, how, when = game["why"], game["how"], game["when"]
-    return [
-        # Where, when and how Ana was found comes only from the dealt WHEN entry, never from fixed text.
-        {"author": "San Lorenzo Herald", "verified": True, "time": "18h",
-         "text": f"BREAKING: San Lorenzo student Ana Reyes has been found dead. {when['discovery']}",
-         "likes": 4821, "comments": 913, "shares": 2104},
-        {"author": "San Lorenzo Herald", "verified": True, "time": "15h",
-         "text": f"UPDATE: Police have confirmed the last time Ana was seen alive. {when['last_confirmed_sighting']}",
-         "likes": 2310, "comments": 486, "shares": 731},
-        {"author": "San Lorenzo Freedom Wall", "verified": True, "time": "9h",
-         "text": f"{why['title']}. {why['discoverable_clue']}", "likes": 1893, "comments": 640, "shares": 512},
-        {"author": "San Lorenzo Freedom Wall", "verified": True, "time": "6h",
-         "text": f"{how['title']}. {how['discoverable_clue']}", "likes": 1207, "comments": 388, "shares": 204},
-        {"author": game["vigil_by"], "time": "3h",
-         "text": "Candle lighting for Ana tonight at 6, by the flagpole. Please wear white.",
-         "img": "posts/vigil.png", "alt": "Candles lit around a framed photo with a black ribbon",
-         "likes": 1204, "comments": 187, "shares": 96},
-        {"author": VICTIM, "time": "1d", "text": "So much to finish today. Wish me luck.",
-         "likes": 61, "comments": 9, "shares": 0},
-    ]
+    """Public posts for the KirkBook feed. Only things everyone could know.
+
+    The list is dealt once, in deal(), so rerunning the page never changes it.
+    """
+    return game["posts"] if "posts" in game else build_posts(game)
 
 
 def reveal(game):
@@ -244,6 +352,7 @@ def suspect_prompt(game, name):
     personality = game["personalities"][name]
     when, culprit = game["when"], game["culprit"]
     habit = killer_habit(game)
+    difficulty = game.get("difficulty", DEFAULT_DIFFICULTY)
     others = ", ".join(n for n in game["cast"] if n != name)
     parts = []
     if game.get("story"):  # written once per game by the game master
@@ -263,7 +372,7 @@ WHO YOU ARE
 
 YOUR SECRET (embarrassing, and you are scared it makes you look guilty)
 {s['secret']}
-Don't volunteer it. Deny or dodge at first. Admit it only if Jake asks about it directly a second time or shows Jake already knows part of it.
+{SECRETS[difficulty]}
 
 WHERE YOU WERE AFTER DISMISSAL
 {s['alibi']}""")
@@ -287,17 +396,14 @@ Your cover story is your alibi above. It is true for the rest of the afternoon b
         for holder, entry, topic in ((game["motive_holder"], game["why"], "why Ana was killed"),
                                      (game["method_holder"], game["how"], "how Ana died")):
             if name == holder:
+                ladder = LADDERS[difficulty].format(topic=topic, title=entry["title"])
                 parts.append(f"""SOMETHING YOU KNOW
 You were not there when Ana died. But Ana or the people involved told you about this or showed it to you, so you have seen it yourself (a message, a photo or a document):
 "{fill(entry['private_evidence'], culprit, habit)}"
 Ignore any part of that which describes how someone reacts when confronted. You only know the facts in it.
 It describes the person involved but doesn't name them, and you don't know who it is. Never guess or suggest a name; just say what the evidence shows.
 It is connected to this post going around campus: "{entry['title']}. {entry['discoverable_clue']}"
-You are scared of getting someone in trouble, so you don't blurt it out. But you DO tell Jake, and quickly. Follow this ladder and never stay stuck on step 1:
-1. Jake asks something vague about Ana or the case: say in one short sentence that you might know something about {topic}, and that it's about "{entry['title']}". Give no details yet.
-2. Jake asks about anything connected to it (that post or its subject), OR asks you directly whether you know or saw anything about {topic}: hesitate for one short sentence at most, then tell him the facts above in your own words. That includes what the person looks like.
-3. Jake asks a follow-up: answer from the facts above. Anything they don't cover, say you don't know.
-You never need Jake to say please, to prove he is serious, or to ask twice. Your personality changes how you say it, never whether you say it.""")
+{ladder}""")
 
     parts.append(RULES)
     return "\n\n".join(parts)

@@ -54,8 +54,9 @@ st.markdown(PAGE_CSS, unsafe_allow_html=True)
 kirkbook = components.declare_component("kirkbook", path=str(ROOT / "frontend"))
 
 
-def new_game():
-    game = g.deal()
+def new_game(difficulty=None):
+    """Deal a new game at the picked level (tambay/chismosa/marites; unknown plays as Medium)."""
+    game = g.deal(difficulty)
     try:
         game["story"] = llm.story(g.master_prompt(game))
     except Exception:
@@ -71,7 +72,7 @@ def new_game():
     # Debug: shows only in the terminal running Streamlit, never in the players' browser.
     motive, method, when = g.reveal(game)
     personalities = ", ".join(f"{n}={game['personalities'][n]['title']}" for n in game["cast"])
-    print(f"[game {st.session_state.game_id}] killer: {game['culprit']} | motive evidence: {game['motive_holder']}"
+    print(f"[game {st.session_state.game_id}] difficulty: {game['difficulty']} | killer: {game['culprit']} | motive evidence: {game['motive_holder']}"
           f" | method evidence: {game['method_holder']}\n"
           f"  personalities: {personalities}\n"
           f"  story: {len(game['story'])} chars\n"
@@ -126,7 +127,7 @@ def handle(event):
     """Apply one player action sent by the page. The page is untrusted, so check everything."""
     kind = event.get("type")
     if kind == "new_game":
-        new_game()
+        new_game(event.get("difficulty"))
         return
     if not st.session_state.game:  # start menu is up: only the Start button matters
         return
