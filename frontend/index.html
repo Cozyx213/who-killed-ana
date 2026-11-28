@@ -655,10 +655,20 @@
   .newgame:hover { background: #ffd95a; }
   .newgame:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
   .newgame:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-  .game-music { color: var(--yellow); font-size: 20px; }
-  .game-music[aria-pressed="true"] { color: var(--muted); }
+  .audio-toggle { color: var(--yellow); font-size: 20px; }
+  .audio-toggle[aria-pressed="true"] { color: var(--muted); }
   .avatar, .note-tab { image-rendering: pixelated; }
-  @media (max-width: 520px) { .newgame { padding: 0 8px; font-size: 8px; } }
+  @media (max-width: 520px) {
+    .newgame { padding: 0 8px; font-size: 8px; }
+    .nav-right { gap: 4px; }
+    .nav-right .icon-btn, .nav-right .avatar { width: 32px; height: 34px; }
+    .nav-right .icon-btn svg { width: 16px; height: 16px; }
+  }
+  @media (max-width: 360px) {
+    .navbar { padding-inline: 8px; }
+    .nav-right { gap: 3px; }
+    .nav-right .icon-btn, .nav-right .avatar { width: 27px; }
+  }
   /* online = bright green */
   .contact .dot { width: 12px; height: 12px; background: #35e04f; border: 2px solid var(--px); box-shadow: 0 0 0 2px rgba(53,224,79,.25); }
   .contact .dot.off { background: transparent; border-color: transparent; box-shadow: none; }
@@ -688,19 +698,22 @@
 
   <div class="nav-right">
     <button class="newgame" id="new-game" data-menu-sound title="Deal five new classmates and a new case">New game</button>
-    <button class="icon-btn game-music" id="game-music-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
-    <button class="icon-btn" title="Menu" aria-label="Menu">
+    <button class="icon-btn audio-toggle" id="game-music-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
+    <button class="icon-btn audio-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Turn sound effects off" title="Turn sound effects off" data-button-sound>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+    </button>
+    <button class="icon-btn" title="Menu" aria-label="Menu" data-button-sound>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
     </button>
     <button class="icon-btn" title="Messenger" aria-label="Messenger">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.4 3.7 7.1V22l3.4-1.9c.9.2 1.8.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.5 2.7 4.9-2.7z"/></svg>
       <span class="badge">1</span>
     </button>
-    <button class="icon-btn" title="Notifications" aria-label="Notifications">
+    <button class="icon-btn" title="Notifications" aria-label="Notifications" data-button-sound>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7v4.6L3.3 17.3A1 1 0 004 19h16a1 1 0 00.7-1.7L19 13.6V9a7 7 0 00-7-7zM9 20a3 3 0 006 0z"/></svg>
       <span class="badge">5</span>
     </button>
-    <button class="avatar" title="Jake" aria-label="Account" style="font-size:14px">J</button>
+    <button class="avatar" title="Jake" aria-label="Account" style="font-size:14px" data-button-sound>J</button>
   </div>
 </header>
 
@@ -741,15 +754,15 @@
         <div class="composer-input">What do you know, Jake?</div>
       </div>
       <div class="composer-actions">
-        <button class="composer-btn" title="Live video">
+        <button class="composer-btn" title="Live video" data-button-sound>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f3425f" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
           Live video
         </button>
-        <button class="composer-btn" title="Photo/video">
+        <button class="composer-btn" title="Photo/video" data-button-sound>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#45bd62" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 8"/></svg>
           Photo/video
         </button>
-        <button class="composer-btn" title="Feeling/activity">
+        <button class="composer-btn" title="Feeling/activity" data-button-sound>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f7b928" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="#f7b928"/><circle cx="15" cy="10" r="1" fill="#f7b928"/></svg>
           Feeling/activity
         </button>
@@ -800,7 +813,14 @@
   <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
 </div>
 <audio id="bgm" src="audio/start_screen_bgmusic.mp3" loop preload="auto"></audio>
-<audio id="menu-select-audio" src="audio/menu-select.wav" preload="auto"></audio>
+<audio data-sound="menu-select" src="audio/menu-select.wav" preload="auto"></audio>
+<audio data-sound="chat-open" src="audio/chat-open.wav" preload="auto"></audio>
+<audio data-sound="button-tap" src="audio/button-tap.wav" preload="auto"></audio>
+<audio data-sound="message-sent" src="audio/message-sent.wav" preload="auto"></audio>
+<audio data-sound="message-received" src="audio/message-received.wav" preload="auto"></audio>
+<audio data-sound="evidence-accepted" src="audio/evidence-accepted.wav" preload="auto"></audio>
+<audio data-sound="evidence-arrest-ready" src="audio/evidence-arrest-ready.wav" preload="auto"></audio>
+<audio data-sound="action-refused" src="audio/action-refused.wav" preload="auto"></audio>
 
 <!-- How to play: opened from the start menu -->
 <div class="howto" id="howto" hidden>
@@ -1108,6 +1128,7 @@
   // If Python never answers (for example the server restarted), stop waiting.
   setInterval(() => {
     if (inflight && Date.now() - inflightSince > 90000) {
+      if (inflight.type === 'chat' || inflight.type === 'police') playSound('action-refused');
       inflight = null;
       showToast('That took too long. Try again.');
       if (!document.getElementById('start-menu').hidden) setStartBusy(false);
@@ -1210,8 +1231,8 @@
             <div class="post-name">${esc(p.author)}${p.verified ? ' <span class="verified">&#10003;</span>' : ''}</div>
             <div class="post-sub">${esc(p.time)} &middot; Public</div>
           </div>
-          <button class="post-more" aria-label="More options">&#8943;</button>
-          <button class="post-close" aria-label="Hide post">&#10005;</button>
+          <button class="post-more" aria-label="More options" data-button-sound>&#8943;</button>
+          <button class="post-close" aria-label="Hide post" data-button-sound>&#10005;</button>
         </div>
         <p class="post-text">${esc(p.text)}</p>
         ${p.img ? `<img class="post-photo${p.tall ? ' tall' : ''}" src="${esc(p.img)}" alt="${esc(p.alt)}" width="640" height="400" loading="lazy">` : ''}
@@ -1220,9 +1241,9 @@
           <div class="right"><span>${count(p.comments)} comments</span>${p.shares ? `<span>${count(p.shares)} shares</span>` : ''}</div>
         </div>
         <div class="post-actions">
-          <button class="act like">${LIKE_SVG} Like</button>
-          <button class="act">${COMMENT_SVG} Comment</button>
-          <button class="act share">${SHARE_SVG} Share</button>
+          <button class="act like" data-button-sound>${LIKE_SVG} Like</button>
+          <button class="act" data-button-sound>${COMMENT_SVG} Comment</button>
+          <button class="act share" data-button-sound>${SHARE_SVG} Share</button>
         </div>`;
       el.querySelector('.like').onclick = e => {
         const on = e.currentTarget.classList.toggle('liked');
@@ -1296,7 +1317,10 @@
     if (!isPolice) selectNote(key);
     if (openChats.has(key)) {
       const c = openChats.get(key);
-      c.win.classList.remove('min');
+      if (c.win.classList.contains('min')) {
+        c.win.classList.remove('min');
+        playSound('chat-open');
+      }
       c.input.focus();
       return;
     }
@@ -1312,7 +1336,7 @@
         <button class="close-btn" aria-label="Close chat" title="Close">&#10005;</button>
       </div>
       <div class="chat-body"></div>
-      ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn">&#128680; Request arrest</button></div>' : ''}
+      ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn" data-button-sound>&#128680; Request arrest</button></div>' : ''}
       <form class="chat-form">
         <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="${isSuspect ? limit : 1000}">
         <button type="submit" aria-label="Send" title="Send">
@@ -1330,8 +1354,14 @@
       c.count.classList.toggle('max', n >= limit);
     };
     c.input.addEventListener('input', c.updateCount);
-    win.querySelector('.chat-head').onclick = () => win.classList.toggle('min');
-    win.querySelector('.close-btn').onclick = e => { e.stopPropagation(); closeChat(key); };
+    win.querySelector('.chat-head').onclick = () => {
+      playSound(win.classList.toggle('min') ? 'button-tap' : 'chat-open');
+    };
+    win.querySelector('.close-btn').onclick = e => {
+      e.stopPropagation();
+      closeChat(key);
+      playSound('button-tap');
+    };
     win.querySelector('.chat-form').onsubmit = e => {
       e.preventDefault();
       const text = c.input.value.trim();
@@ -1340,12 +1370,12 @@
       c.input.value = '';
       c.updateCount();
       if (key === S.victim) {
-        victimSent.push(['jake', text], ['system', 'Not delivered']);
+        victimSent.push(['jake', text], ['system', 'Not delivered', 'action-refused']);
         refreshChat(key);
-      } else if (isPolice) {
-        emit('police', { chat: POLICE, text });
       } else {
-        emit('chat', { chat: key, to: key, text });
+        playSound('message-sent');
+        if (isPolice) emit('police', { chat: POLICE, text });
+        else emit('chat', { chat: key, to: key, text });
       }
     };
     if (isPolice) {
@@ -1359,6 +1389,7 @@
     dock.appendChild(win);
     openChats.set(key, c);
     refreshChat(key);
+    playSound('chat-open');
     c.input.focus();
   }
 
@@ -1379,10 +1410,10 @@
     const isPolice = key === POLICE;
     const pending = waiting(key);
     let hist = historyOf(key);
+    const revealed = Math.min(c.revealed ?? hist.length, hist.length);
     let held = false;   // a reply has arrived but is still "being typed"
     if (key !== S.victim) {
-      if (c.revealed === undefined || c.revealed > hist.length) c.revealed = hist.length;  // what was already on screen
-      const i = hist.findIndex((m, n) => n >= c.revealed && m[0] !== 'jake');
+      const i = hist.findIndex((m, n) => n >= revealed && m[0] !== 'jake');
       if (i >= 0 && hist[i][0] === 'them') {
         if (!c.hold || c.hold.at !== i) c.hold = { at: i, readyAt: (sentAt[key] || Date.now()) + replyDelay(hist[i][1]) };
         const wait = c.hold.readyAt - Date.now();
@@ -1391,13 +1422,10 @@
           held = true;
           clearTimeout(c.holdTimer);
           c.holdTimer = setTimeout(() => refreshChat(key), wait + 20);
-        } else {
-          c.revealed = hist.length;
         }
-      } else if (i >= 0) {
-        c.revealed = hist.length;    // errors ("Message not delivered") show right away
       }
     }
+    c.revealed = hist.length;
     const msgs = hist.concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
     const typing = pending.length > 0 || held;
     c.busy = typing;
@@ -1418,6 +1446,14 @@
     msgs.forEach(([who, text]) => addMsg(c.body, who, text));
     if (typing) addMsg(c.body, 'typing', '•••');
     c.body.scrollTop = c.body.scrollHeight;
+    if (hist.length > revealed && !over && !c.win.classList.contains('min') && c.win.getClientRects().length) {
+      let sound = null;
+      for (const [who, , cue] of hist.slice(revealed)) {
+        // A case-file update or refusal takes priority over the ordinary reply ping.
+        sound = cue || sound || (who === 'them' ? 'message-received' : null);
+      }
+      if (sound) playSound(sound);
+    }
   }
 
   function addMsg(body, who, text) {
@@ -1452,6 +1488,7 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'note-tab';
+      b.setAttribute('data-button-sound', '');
       b.title = name;
       b.setAttribute('aria-label', 'Notes on ' + name);
       b.style.background = pic(name);
@@ -1608,30 +1645,57 @@
   startMenu.addEventListener('click', playBgm);
   playBgm();
 
-  // ---------- investigation music and menu selection ----------
-  const menuSelect = document.getElementById('menu-select-audio');
-  const INVESTIGATION_VOLUME = 0.65;
-  let musicContext = null;
+  // ---------- investigation music and sound effects ----------
+  const sounds = new Map(Array.from(document.querySelectorAll('audio[data-sound]'), sound => [sound.dataset.sound, sound]));
+  const soundBuffers = new Map();
+  const INVESTIGATION_VOLUME = 0.55;
+  let audioContext = null;
+  let soundsMuted = false;
   let investigationBuffer = null;
   let investigationLoading = false;
   let investigationTrack = null;
 
-  function prepareInvestigationMusic() {
-    if (!musicContext) {
+  function playSound(name) {
+    const sound = sounds.get(name);
+    if (soundsMuted || !sound) return;
+    const buffer = soundBuffers.get(name);
+    if (buffer && audioContext.state === 'running') {
+      const source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      source.onended = () => source.disconnect();
+      source.start();
+      return;
+    }
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
+  }
+
+  async function loadAudio(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Audio request failed (' + response.status + ')');
+    return audioContext.decodeAudioData(await response.arrayBuffer());
+  }
+
+  function resumeAudio() {
+    if (!audioContext) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return;
-      musicContext = new Context();
+      audioContext = new Context();
+      for (const [name, sound] of sounds) {
+        loadAudio(sound.src)
+          .then(buffer => soundBuffers.set(name, buffer))
+          .catch(error => console.warn('Could not load sound effect:', name, error));
+      }
     }
-    // Resume during a player gesture so the server response can start the loop later.
-    if (musicContext.state !== 'running') musicContext.resume().then(updateInvestigationMusic).catch(() => {});
-    if (investigationBuffer || investigationLoading) return;
+    // Unlock audio during player input so replies and case updates can play later.
+    if (audioContext.state !== 'running') audioContext.resume().then(updateInvestigationMusic).catch(() => {});
+  }
+
+  function prepareInvestigationMusic() {
+    if (!audioContext || investigationBuffer || investigationLoading) return;
     investigationLoading = true;
-    fetch('audio/investigation-loop.wav')
-      .then(response => {
-        if (!response.ok) throw new Error('Audio request failed (' + response.status + ')');
-        return response.arrayBuffer();
-      })
-      .then(bytes => musicContext.decodeAudioData(bytes))
+    loadAudio('audio/investigation-loop.wav')
       .then(buffer => { investigationBuffer = buffer; updateInvestigationMusic(); })
       .catch(error => console.warn('Could not load investigation music:', error))
       .finally(() => { investigationLoading = false; });
@@ -1641,7 +1705,7 @@
     if (!S?.started || S.outcome || bgmMuted) {
       if (investigationTrack) {
         const { source, gain } = investigationTrack;
-        const now = musicContext.currentTime;
+        const now = audioContext.currentTime;
         gain.gain.cancelScheduledValues(now);
         gain.gain.setTargetAtTime(0, now, 0.035);
         source.stop(now + 0.2);
@@ -1649,15 +1713,15 @@
       }
       return;
     }
-    if (!investigationBuffer || investigationTrack || musicContext.state !== 'running') return;
-    const source = musicContext.createBufferSource();
-    const gain = musicContext.createGain();
+    if (!investigationBuffer || investigationTrack || audioContext.state !== 'running') return;
+    const source = audioContext.createBufferSource();
+    const gain = audioContext.createGain();
     source.buffer = investigationBuffer;
     source.loop = true;
     source.connect(gain);
-    gain.connect(musicContext.destination);
+    gain.connect(audioContext.destination);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
-    const now = musicContext.currentTime;
+    const now = audioContext.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(INVESTIGATION_VOLUME, now + BGM_FADE_MS / 1000);
     source.start();
@@ -1665,15 +1729,25 @@
   }
 
   document.addEventListener('click', event => {
-    const button = event.target.closest('button[data-menu-sound]');
+    resumeAudio();
+    const button = event.target.closest('button');
     if (button && !button.disabled) {
-      menuSelect.currentTime = 0;
-      menuSelect.play().catch(() => {});
+      if (button.hasAttribute('data-menu-sound')) playSound('menu-select');
+      else if (button.hasAttribute('data-button-sound')) playSound('button-tap');
     }
     if (!bgmMuted && (button?.id === 'start-btn' || button?.dataset.diff || (S?.started && !S.outcome))) {
       prepareInvestigationMusic();
     }
   }, true);
+
+  const soundToggle = document.getElementById('sound-toggle');
+  soundToggle.addEventListener('click', () => {
+    soundsMuted = !soundsMuted;
+    const label = soundsMuted ? 'Turn sound effects on' : 'Turn sound effects off';
+    soundToggle.setAttribute('aria-pressed', String(soundsMuted));
+    soundToggle.setAttribute('aria-label', label);
+    soundToggle.title = label;
+  });
 
   // Both music buttons control the same setting.
   const musicButtons = [document.getElementById('bgm-toggle'), document.getElementById('game-music-toggle')];

@@ -113,14 +113,17 @@ def answer(prompt, history):
         return ["them", llm.reply(prompt, history)]
     except Exception:
         log.exception("Model call failed")
-        return ["system", SEND_FAILED]
+        return ["system", SEND_FAILED, "action-refused"]
 
 
-def case_file():
+def case_file(sound=None):
     """What the police have accepted so far, shown in the police chat after every officer message."""
     proven = st.session_state.police["proven"]
     marks = " · ".join(f"{k.title()} {'✓' if proven[k] else '✗'}" for k in g.POINTS)
-    return ["system", f"Case file: {marks}. An arrest needs {PROOF_NEEDED} of 3."]
+    message = ["system", f"Case file: {marks}. An arrest needs {PROOF_NEEDED} of 3."]
+    if sound:
+        message.append(sound)
+    return message
 
 
 def handle(event):
@@ -150,22 +153,29 @@ def handle(event):
     elif kind == "police" and police["accused"] and text:
         st.session_state.stats["police_msgs"] += 1
         police["messages"].append(["jake", text])
-        statements = [t for who, t in police["messages"] if who == "jake"]
+        statements = [statement for who, statement, *_ in police["messages"] if who == "jake"]
+        before = sum(police["proven"].values())
         try:
             result = llm.review(g.checker_prompt(game), statements)
             for k in g.POINTS:  # once a point is proven it stays proven
                 police["proven"][k] = police["proven"][k] or bool(result[k])
         except Exception:
             log.exception("Evidence review failed")
+        after = sum(police["proven"].values())
+        sound = None
+        if before < PROOF_NEEDED <= after:
+            sound = "evidence-arrest-ready"
+        elif after > before:
+            sound = "evidence-accepted"
         prompt = g.officer_prompt(police["accused"], police["proven"], PROOF_NEEDED)
-        police["messages"] += [answer(prompt, police["messages"]), case_file()]
+        police["messages"] += [answer(prompt, police["messages"]), case_file(sound)]
 
     elif kind == "arrest" and police["accused"]:
         result = g.decide_arrest(game, police["accused"], police["proven"], PROOF_NEEDED)
         stats = st.session_state.stats
         if result == "refused":
             stats["refused"] += 1
-            police["messages"] += [["them", ARREST_REFUSED], case_file()]
+            police["messages"] += [["them", ARREST_REFUSED, "action-refused"], case_file()]
         else:
             outcome = {"result": result, "accused": police["accused"]}
             if result == "solved":  # only a solved case is scored; the high score is saved here, once
