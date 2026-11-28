@@ -655,6 +655,8 @@
   .newgame:hover { background: #ffd95a; }
   .newgame:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
   .newgame:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .game-music { color: var(--yellow); font-size: 20px; }
+  .game-music[aria-pressed="true"] { color: var(--muted); }
   .avatar, .note-tab { image-rendering: pixelated; }
   @media (max-width: 520px) { .newgame { padding: 0 8px; font-size: 8px; } }
   /* online = bright green */
@@ -685,7 +687,8 @@
   </div>
 
   <div class="nav-right">
-    <button class="newgame" id="new-game" title="Deal five new classmates and a new case">New game</button>
+    <button class="newgame" id="new-game" data-menu-sound title="Deal five new classmates and a new case">New game</button>
+    <button class="icon-btn game-music" id="game-music-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
     <button class="icon-btn" title="Menu" aria-label="Menu">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
     </button>
@@ -778,25 +781,26 @@
     <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
     <p class="menu-high" id="menu-high" hidden></p>
     <div class="menu-actions">
-      <button class="menu-start" id="start-btn" type="button">START GAME</button>
+      <button class="menu-start" id="start-btn" type="button" data-menu-sound>START GAME</button>
       <!-- Difficulty: revealed by START GAME. The level only reaches Python (and the
            game master API is only called) once the player picks one. -->
       <div class="menu-diff" id="menu-diff" hidden>
         <p class="menu-diff-label">PICK YOUR DIFFICULTY</p>
         <div class="menu-diff-row">
-          <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
-          <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
-          <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
+          <button class="menu-diff-btn" type="button" data-diff="tambay" data-menu-sound><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
+          <button class="menu-diff-btn" type="button" data-diff="chismosa" data-menu-sound><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
+          <button class="menu-diff-btn" type="button" data-diff="marites" data-menu-sound><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
         </div>
-        <button class="menu-back" id="back-btn" type="button">BACK</button>
+        <button class="menu-back" id="back-btn" type="button" data-menu-sound>BACK</button>
       </div>
-      <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto">HOW TO PLAY</button>
+      <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto" data-menu-sound>HOW TO PLAY</button>
     </div>
     <p class="menu-hint" id="start-hint" hidden></p>
   </div>
-  <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Music on/off">&#9835;</button>
+  <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
 </div>
-<audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
+<audio id="bgm" src="audio/start_screen_bgmusic.mp3" loop preload="auto"></audio>
+<audio id="menu-select-audio" src="audio/menu-select.wav" preload="auto"></audio>
 
 <!-- How to play: opened from the start menu -->
 <div class="howto" id="howto" hidden>
@@ -827,7 +831,7 @@
       <h3><span>5</span> SCORE</h3>
       <p>A solved case starts at <b>1000</b> points. Every message you send, every minute that passes and every arrest the police refuse costs you points. Proving all 3 points earns a bonus. Beat the high score!</p>
 
-      <button class="howto-close" id="howto-close" type="button">GOT IT</button>
+      <button class="howto-close" id="howto-close" type="button" data-menu-sound>GOT IT</button>
     </div>
   </div>
 </div>
@@ -843,7 +847,7 @@
       <p class="score-best" id="score-best"></p>
     </div>
     <div class="overlay-reveal" id="overlay-reveal"></div>
-    <button class="overlay-btn" id="play-again" type="button">Play again</button>
+    <button class="overlay-btn" id="play-again" type="button" data-menu-sound>Play again</button>
   </div>
 </div>
 
@@ -1113,6 +1117,7 @@
   }, 5000);
 
   // ---------- state from Python ----------
+  const startMenu = document.getElementById('start-menu');
   let S = null;       // what Python last sent: cast, posts, chats, police, outcome
   let gameId = null;
   let lastDiff = 'chismosa';  // the level picked on the start screen; replay reuses it
@@ -1128,16 +1133,19 @@
   function apply(state) {
     const fresh = state.game_id !== gameId;
     S = state;
-    document.getElementById('start-menu').hidden = state.started !== false;
     const high = document.getElementById('menu-high');
     high.hidden = state.high_score == null;
     high.textContent = 'HIGH SCORE: ' + state.high_score;
     if (state.started === false) {
+      if (startMenu.hidden) {
+        startMenu.hidden = false;
+        playBgm();
+      }
       // Back at the menu: START is up, not the difficulty row — unless a case is being written.
       if (!document.getElementById('start-btn').disabled) showPicker(false);
+      updateInvestigationMusic();
       return;  // menu only: the game world isn't drawn yet
     }
-    fadeBgm();
     if (fresh) {
       gameId = state.game_id;
       queue.length = 0;
@@ -1150,9 +1158,14 @@
       initNotes();
       fitFrame();
     }
+    if (!startMenu.hidden) {
+      startMenu.hidden = true;
+      fadeBgm();
+    }
     renderContacts();
     refreshChats();
     renderOutcome();
+    updateInvestigationMusic();
   }
 
   // ---------- helpers ----------
@@ -1558,40 +1571,126 @@
   });
 
   // ---------- menu music ----------
-  // Browsers block autoplay, so try on load and again on the first pointer press;
-  // the music fades out once the game world replaces the menu.
   const bgm = document.getElementById('bgm');
-  bgm.volume = 0.55;
-  let bgmFading = false;
+  const BGM_VOLUME = 0.55;
+  const BGM_FADE_MS = 600;
+  let bgmFadeTimer = null;
   let bgmMuted = false;
   function playBgm() {
-    if (bgmFading || bgmMuted || !bgm.paused) return;
-    if (document.getElementById('start-menu').hidden) return;
-    bgm.play().catch(() => {});  // blocked until the player interacts; the pointerdown below retries
+    if (startMenu.hidden || bgmMuted) return;
+    if (bgmFadeTimer !== null) {
+      clearInterval(bgmFadeTimer);
+      bgmFadeTimer = null;
+    }
+    bgm.volume = BGM_VOLUME;
+    if (bgm.paused) bgm.play().catch(() => {});
   }
   function fadeBgm() {
-    if (bgm.paused || bgmFading) return;
-    bgmFading = true;
-    const t = setInterval(() => {
-      bgm.volume = Math.max(0, bgm.volume - 0.06);
-      if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; clearInterval(t); }
-    }, 60);
+    if (bgm.paused) {
+      bgm.currentTime = 0;
+      return;
+    }
+    const volume = bgm.volume;
+    const startedAt = performance.now();
+    bgmFadeTimer = setInterval(() => {
+      const progress = Math.min((performance.now() - startedAt) / BGM_FADE_MS, 1);
+      bgm.volume = volume * (1 - progress);
+      if (progress === 1) {
+        clearInterval(bgmFadeTimer);
+        bgmFadeTimer = null;
+        bgm.pause();
+        bgm.currentTime = 0;
+      }
+    }, 40);
   }
-  document.addEventListener('pointerdown', playBgm);
+  // If autoplay is blocked, retry on pointer input or a keyboard-activated click.
+  startMenu.addEventListener('pointerdown', playBgm);
+  startMenu.addEventListener('click', playBgm);
   playBgm();
 
-  // ---------- music toggle: bottom-right note button on the start screen ----------
-  const bgmBtn = document.getElementById('bgm-toggle');
-  bgmBtn.addEventListener('click', () => {
-    bgmMuted = !bgmMuted;
-    bgmBtn.setAttribute('aria-pressed', String(bgmMuted));
-    bgmBtn.setAttribute('aria-label', bgmMuted ? 'Turn music on' : 'Turn music off');
-    if (bgmMuted) {
-      bgm.pause();
-    } else if (!document.getElementById('start-menu').hidden && !bgmFading) {
-      bgm.volume = 0.55;
-      bgm.play().catch(() => {});
+  // ---------- investigation music and menu selection ----------
+  const menuSelect = document.getElementById('menu-select-audio');
+  const INVESTIGATION_VOLUME = 0.65;
+  let musicContext = null;
+  let investigationBuffer = null;
+  let investigationLoading = false;
+  let investigationTrack = null;
+
+  function prepareInvestigationMusic() {
+    if (!musicContext) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      musicContext = new Context();
     }
+    // Resume during a player gesture so the server response can start the loop later.
+    if (musicContext.state !== 'running') musicContext.resume().then(updateInvestigationMusic).catch(() => {});
+    if (investigationBuffer || investigationLoading) return;
+    investigationLoading = true;
+    fetch('audio/investigation-loop.wav')
+      .then(response => {
+        if (!response.ok) throw new Error('Audio request failed (' + response.status + ')');
+        return response.arrayBuffer();
+      })
+      .then(bytes => musicContext.decodeAudioData(bytes))
+      .then(buffer => { investigationBuffer = buffer; updateInvestigationMusic(); })
+      .catch(error => console.warn('Could not load investigation music:', error))
+      .finally(() => { investigationLoading = false; });
+  }
+
+  function updateInvestigationMusic() {
+    if (!S?.started || S.outcome || bgmMuted) {
+      if (investigationTrack) {
+        const { source, gain } = investigationTrack;
+        const now = musicContext.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, 0.035);
+        source.stop(now + 0.2);
+        investigationTrack = null;
+      }
+      return;
+    }
+    if (!investigationBuffer || investigationTrack || musicContext.state !== 'running') return;
+    const source = musicContext.createBufferSource();
+    const gain = musicContext.createGain();
+    source.buffer = investigationBuffer;
+    source.loop = true;
+    source.connect(gain);
+    gain.connect(musicContext.destination);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    const now = musicContext.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(INVESTIGATION_VOLUME, now + BGM_FADE_MS / 1000);
+    source.start();
+    investigationTrack = { source, gain };
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-menu-sound]');
+    if (button && !button.disabled) {
+      menuSelect.currentTime = 0;
+      menuSelect.play().catch(() => {});
+    }
+    if (!bgmMuted && (button?.id === 'start-btn' || button?.dataset.diff || (S?.started && !S.outcome))) {
+      prepareInvestigationMusic();
+    }
+  }, true);
+
+  // Both music buttons control the same setting.
+  const musicButtons = [document.getElementById('bgm-toggle'), document.getElementById('game-music-toggle')];
+  musicButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      bgmMuted = !bgmMuted;
+      const label = bgmMuted ? 'Turn music on' : 'Turn music off';
+      musicButtons.forEach(control => {
+        control.setAttribute('aria-pressed', String(bgmMuted));
+        control.setAttribute('aria-label', label);
+        control.title = label;
+      });
+      if (bgmMuted) bgm.pause();
+      else if (!startMenu.hidden) playBgm();
+      else if (S?.started && !S.outcome) prepareInvestigationMusic();
+      updateInvestigationMusic();
+    });
   });
 
   // ---------- how to play popup ----------
