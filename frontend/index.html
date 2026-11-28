@@ -896,7 +896,7 @@
 <!-- End of game -->
 <div class="overlay" id="overlay" hidden>
   <section class="case-scene" id="case-scene" role="dialog" aria-modal="true" aria-labelledby="case-title" aria-describedby="case-suspect case-arrest-status" tabindex="-1" hidden>
-    <h2 class="case-title" id="case-title">Mystery Solved</h2>
+    <h2 class="case-title" id="case-title">Mystery Solved!</h2>
     <div class="case-arrest">
       <div id="case-portrait" aria-hidden="true"></div>
       <div class="case-arrest-copy">
@@ -1952,7 +1952,7 @@
     const won = outcome.result === 'solved';
     const stampSound = won ? 'case-stamp' : 'wrong-arrest-stamp';
     caseScene.classList.toggle('wrong-verdict', !won);
-    document.getElementById('case-title').textContent = won ? 'Mystery Solved' : 'Wrong Person';
+    document.getElementById('case-title').textContent = won ? 'Mystery Solved!' : 'Wrong Person';
     document.getElementById('case-portrait').innerHTML = avatarHtml(outcome.accused, 'case-avatar');
     document.getElementById('case-suspect').textContent = outcome.accused;
     document.getElementById('case-arrest-status').textContent =
