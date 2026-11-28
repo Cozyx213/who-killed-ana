@@ -796,6 +796,7 @@
     <p class="menu-high" id="menu-high" hidden></p>
     <div class="menu-actions">
       <button class="menu-start" id="start-btn" type="button" data-menu-sound>START GAME</button>
+      <button class="menu-secondary" id="scores-btn" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" data-menu-sound>SCORES</button>
       <!-- Difficulty: revealed by START GAME. The level only reaches Python (and the
            game master API is only called) once the player picks one. -->
       <div class="menu-diff" id="menu-diff" hidden>
@@ -807,7 +808,7 @@
         </div>
         <button class="menu-back" id="back-btn" type="button" data-menu-sound>BACK</button>
       </div>
-      <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto" data-menu-sound>HOW TO PLAY</button>
+      <button class="menu-secondary" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto" data-menu-sound>HOW TO PLAY</button>
     </div>
     <p class="menu-hint" id="start-hint" hidden></p>
   </div>
@@ -859,6 +860,37 @@
   </div>
 </div>
 
+<dialog class="howto-card scores-panel" id="scores-dialog" aria-labelledby="scores-title">
+  <header class="howto-tape scores-tape">
+    <h2 id="scores-title">SCORE HISTORY</h2>
+    <button class="scores-close" id="scores-close" type="button" aria-label="Close scores" autofocus data-menu-sound>&#10005;</button>
+  </header>
+  <div class="scores-body">
+    <section class="scores-record" aria-labelledby="scores-record-label">
+      <div>
+        <h3 id="scores-record-label">HIGH SCORE</h3>
+        <strong id="scores-best">&mdash;</strong>
+      </div>
+      <div class="scores-record-meta">
+        <p>Shared across players on this server.</p>
+        <time id="scores-best-date" hidden></time>
+      </div>
+    </section>
+    <div class="scores-columns">
+      <section aria-labelledby="scores-recent-title">
+        <h3 id="scores-recent-title">RECENT SOLVES</h3>
+        <p class="scores-empty" id="scores-empty">No solved cases yet. Catch the right suspect to log your first score.</p>
+        <div class="scores-history" id="scores-history"></div>
+      </section>
+      <section aria-labelledby="scores-rules-title">
+        <h3 id="scores-rules-title">HOW SCORING WORKS</h3>
+        <p id="scores-qualifier">Only solved cases earn a score.</p>
+        <dl class="scores-rules" id="scores-rules"></dl>
+      </section>
+    </div>
+  </div>
+</dialog>
+
 <!-- End of game -->
 <div class="overlay" id="overlay" hidden>
   <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
@@ -870,7 +902,10 @@
       <p class="score-best" id="score-best"></p>
     </div>
     <div class="overlay-reveal" id="overlay-reveal"></div>
-    <button class="overlay-btn" id="play-again" type="button" data-menu-sound>Play again</button>
+    <div class="overlay-actions">
+      <button class="overlay-btn" id="play-again" type="button" data-menu-sound>Play again</button>
+      <button class="overlay-btn overlay-secondary" id="return-menu" type="button" data-menu-sound>Main menu</button>
+    </div>
   </div>
 </div>
 
@@ -938,11 +973,13 @@
   .score-lines li.gain b { color: var(--green); }
   .score-best { margin: 0; font-size: 15px; color: var(--muted); }
   .score-best.record { font: 11px/1.6 "Press Start 2P", monospace; color: var(--yellow); animation: candle 2.5s infinite; }
+  .overlay-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; }
   .overlay-btn {
     margin-top: 8px; padding: 12px 18px; background: var(--blue); color: #fff; cursor: pointer;
     border: 3px solid var(--px); box-shadow: 4px 4px 0 var(--px);
     font: 11px "Press Start 2P", monospace;
   }
+  .overlay-secondary { background: var(--surface-2); color: var(--yellow); }
   /* ---------- start menu: full-bleed art, HTML title above the button ---------- */
   .start-menu {
     position: fixed; inset: 0; z-index: 200;
@@ -964,19 +1001,18 @@
   @keyframes candle { 0%, 100% { opacity: 1; } 93% { opacity: 1; } 95% { opacity: .72; } 97% { opacity: 1; } 99% { opacity: .85; } }
   .menu-high { margin: 0; font: 13px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
   .menu-high[hidden] { display: none; }
-  /* both menu buttons share one look: dark plate, yellow text, red inner ring */
-  .menu-start, .menu-how {
-    width: min(500px, 92%); padding: 22px 30px;
+  .menu-start, .menu-secondary {
+    width: min(500px, 92%); padding: clamp(12px, 2.7vh, 22px) 20px;
     background: rgba(16, 12, 10, .88); color: var(--yellow); cursor: pointer;
     border: 4px solid #000; box-shadow: 6px 6px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
-    font: 16px "Press Start 2P", monospace;
+    font: clamp(12px, 3.4vw, 16px)/1.35 "Press Start 2P", monospace;
   }
   .menu-start { animation: menu-pulse 2.6s ease-in-out infinite; }
   @keyframes menu-pulse { 0%, 100% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.45); } 50% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.85); } }
-  .menu-start:hover, .menu-how:hover:not(:disabled) { background: rgba(30, 20, 17, .92); }
-  .menu-start:active, .menu-how:active:not(:disabled) { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); animation: none; }
-  .menu-start:disabled, .menu-how:disabled { opacity: .8; cursor: wait; animation: none; }
-  .menu-how:focus-visible, .howto-close:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  .menu-start:hover:not(:disabled), .menu-secondary:hover:not(:disabled) { background: rgba(30, 20, 17, .92); }
+  .menu-start:active:not(:disabled), .menu-secondary:active:not(:disabled) { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); animation: none; }
+  .menu-start:disabled, .menu-secondary:disabled { opacity: .8; cursor: wait; animation: none; }
+  .menu-start:focus-visible, .menu-secondary:focus-visible, .howto-close:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
   .menu-hint {
     margin: 0; width: min(560px, 100%);
     font: 12px/1.8 "Press Start 2P", monospace; color: var(--yellow);
@@ -1031,7 +1067,11 @@
   /* portrait feed art (news.png): keep the anchor's face inside the 16:10 crop */
   img.post-photo.tall { object-position: center 15%; }
   /* ---------- how to play popup ---------- */
-  .menu-actions { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.5vh, 26px); width: 100%; }
+  .menu-actions { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2vh, 22px); width: 100%; }
+  @media (max-height: 540px) {
+    .menu-panel { padding: 16px 16px 70px; gap: 14px; justify-content: safe center; overflow-y: auto; }
+    .menu-title { font-size: clamp(24px, min(9vw, 10vh), 52px); }
+  }
   .howto {
     position: fixed; inset: 0; z-index: 300; padding: 16px; overflow-y: auto;
     background: rgba(0, 0, 0, .82); display: grid; place-items: center;
@@ -1087,6 +1127,69 @@
   .howto-close:hover { background: #ff6b85; }
   .howto-close:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--px); }
   @media (max-width: 520px) { .howto-body { padding: 18px 16px 22px; } }
+
+  /* ---------- score history ---------- */
+  .scores-panel {
+    position: fixed; inset: 0; margin: auto; width: min(760px, calc(100% - 28px)); max-height: calc(100% - 28px);
+    padding: 0; color: var(--text); overscroll-behavior: contain;
+  }
+  .scores-panel::backdrop { background: rgba(0, 0, 0, .82); }
+  .scores-tape { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
+  .scores-tape h2 {
+    margin: 0; padding: 8px 10px; background: #000; border: 2px solid var(--yellow); color: var(--yellow);
+    font: 12px/1.45 "Press Start 2P", monospace; text-align: left;
+  }
+  .scores-close {
+    display: grid; place-items: center; flex: 0 0 34px; height: 34px;
+    background: var(--red); color: #fff; border: 3px solid var(--px); font: 18px/1 monospace;
+    box-shadow: 3px 3px 0 var(--px);
+  }
+  .scores-close:hover { background: #ff6b85; }
+  .scores-close:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
+  .scores-close:focus-visible, .scores-entry summary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  .scores-body { padding: 22px; }
+  .scores-body h3 { margin: 0 0 10px; font: 11px/1.45 "Press Start 2P", monospace; }
+  .scores-body p { margin: 0; }
+  .scores-record {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px;
+    padding: 16px; margin-bottom: 22px; background: var(--bg); border: 3px solid var(--px); border-left: 6px solid var(--yellow);
+    box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .35);
+  }
+  .scores-record h3 { color: var(--muted); }
+  .scores-record strong { font: 400 clamp(20px, 5vw, 32px)/1.2 "Press Start 2P", monospace; color: var(--yellow); }
+  .scores-record-meta { color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .scores-record-meta time { color: var(--text); }
+  .scores-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .92fr); gap: 20px; }
+  .scores-columns > section > p { color: var(--muted); line-height: 1.4; }
+  .scores-body .scores-empty { padding: 12px; background: var(--bg); border: 3px solid var(--px); }
+  .scores-history { display: grid; gap: 8px; }
+  .scores-entry { background: var(--bg); border: 3px solid var(--px); border-left-color: var(--surface-2); }
+  .scores-entry.record { border-left-color: var(--yellow); }
+  .scores-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 10px; }
+  .scores-entry summary { cursor: pointer; list-style: none; }
+  .scores-entry summary::-webkit-details-marker { display: none; }
+  .scores-entry summary:hover { background: var(--surface-2); }
+  .scores-entry summary::after { content: "+"; flex: 0 0 12px; color: var(--yellow); font-size: 18px; text-align: center; }
+  .scores-entry[open] summary::after { content: "−"; }
+  .scores-entry-main { display: grid; gap: 4px; flex: 1; min-width: 0; }
+  .scores-entry-points { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .scores-entry-main b { font: 400 12px/1.45 "Press Start 2P", monospace; color: var(--text); }
+  .scores-entry-main small { color: var(--muted); font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+  .scores-entry-record { flex: 0 0 auto; color: var(--yellow); font: 8px "Press Start 2P", monospace; }
+  .scores-breakdown { padding: 7px 10px 10px; border-top: 2px solid var(--surface-2); }
+  .scores-breakdown p { color: var(--muted); font-size: 13px; }
+  .scores-breakdown .score-lines { margin: 6px 0 0; }
+  .scores-rules { margin: 12px 0 0; }
+  .scores-rules > div {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+    padding: 6px 0; border-top: 2px solid var(--surface-2);
+  }
+  .scores-rules dd { margin: 0; color: var(--yellow); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .scores-rules .cost { color: var(--text); }
+  @media (max-width: 640px) {
+    .scores-columns { grid-template-columns: 1fr; gap: 24px; }
+    .scores-body { padding: 15px; }
+  }
 </style>
 
 <script>
@@ -1142,6 +1245,8 @@
 
   // ---------- state from Python ----------
   const startMenu = document.getElementById('start-menu');
+  const scoresButton = document.getElementById('scores-btn');
+  const scoresDialog = document.getElementById('scores-dialog');
   let S = null;       // what Python last sent: cast, posts, chats, police, outcome
   let gameId = null;
   let lastDiff = 'chismosa';  // the level picked on the start screen; replay reuses it
@@ -1160,14 +1265,21 @@
     S = state;
     const high = document.getElementById('menu-high');
     high.hidden = state.high_score == null;
-    high.textContent = 'HIGH SCORE: ' + state.high_score;
+    high.textContent = high.hidden ? '' : 'HIGH SCORE: ' + state.high_score.toLocaleString();
     if (state.started === false) {
       if (startMenu.hidden) {
+        gameId = null;
+        queue.length = 0;
+        [...openChats.keys()].forEach(closeChat);
+        document.getElementById('overlay').hidden = true;
         startMenu.hidden = false;
+        setStartBusy(false);
+        document.getElementById('start-btn').focus({ preventScroll: true });
         playBgm();
       }
       // Back at the menu: START is up, not the difficulty row — unless a case is being written.
       if (!document.getElementById('start-btn').disabled) showPicker(false);
+      if (scoresDialog.open) renderScoreBoard();
       resetGameMusic();
       return;  // menu only: the game world isn't drawn yet
     }
@@ -1176,7 +1288,6 @@
       gameId = state.game_id;
       queue.length = 0;
       victimSent.length = 0;
-      activeChat = null;
       [...openChats.keys()].forEach(closeChat);
       document.getElementById('report-status').textContent = '';
       setStartBusy(false);
@@ -1187,6 +1298,7 @@
     }
     if (!startMenu.hidden) {
       startMenu.hidden = true;
+      if (scoresDialog.open) scoresDialog.close();
       fadeBgm();
     }
     renderContacts();
@@ -1312,24 +1424,12 @@
   const dock = document.getElementById('chat-dock');
   const openChats = new Map();   // key -> { win, body, input, status, sig }
   const victimSent = [];         // messages to Ana never reach anyone
-  let activeChat = null;
 
-  function selectChat(key) {
-    if (activeChat === key) return;
-    activeChat = key;
-    if (key !== null) {
-      dock.querySelector('.chat-selected')?.classList.remove('chat-selected');
-      openChats.get(key).win.classList.add('chat-selected');
-    }
-    updateGameMusic();
+  function selectChat(win) {
+    if (win.classList.contains('chat-selected')) return;
+    dock.querySelector('.chat-selected')?.classList.remove('chat-selected');
+    win.classList.add('chat-selected');
   }
-
-  const layout = document.querySelector('.layout');
-  function leaveChat(event) {
-    if (!event.target.closest('.contact, #report-form button')) selectChat(null);
-  }
-  layout.addEventListener('focusin', leaveChat);
-  layout.addEventListener('click', leaveChat);
 
   function historyOf(key) {
     if (key === POLICE) return S.police.messages;
@@ -1350,7 +1450,7 @@
         c.win.classList.remove('min');
         playSound('chat-open');
       }
-      selectChat(key);
+      selectChat(c.win);
       c.input.focus();
       return;
     }
@@ -1385,13 +1485,12 @@
     };
     c.input.addEventListener('input', c.updateCount);
     const activateChat = () => {
-      if (!win.classList.contains('min')) selectChat(key);
+      if (!win.classList.contains('min')) selectChat(win);
     };
     win.addEventListener('focusin', activateChat);
     win.addEventListener('click', activateChat);
     win.querySelector('.chat-head').onclick = () => {
       const minimized = win.classList.toggle('min');
-      if (minimized && activeChat === key) selectChat(null);
       playSound(minimized ? 'button-tap' : 'chat-open');
     };
     win.querySelector('.close-btn').onclick = e => {
@@ -1425,7 +1524,7 @@
     }
     dock.appendChild(win);
     openChats.set(key, c);
-    selectChat(key);
+    selectChat(win);
     refreshChat(key);
     playSound('chat-open');
     c.input.focus();
@@ -1437,7 +1536,6 @@
     clearTimeout(c.holdTimer);
     c.win.remove();
     openChats.delete(key);
-    if (activeChat === key) selectChat(null);
   }
 
   // ---------- simulated typing: a suspect's (or the officer's) reply stays behind the ••• bubble for a moment ----------
@@ -1563,6 +1661,107 @@
     document.getElementById('note-saved').textContent = ok ? 'Saved' : 'Could not save (notes will be lost on refresh)';
   });
 
+  // ---------- score display ----------
+  function signedPoints(points) {
+    return (points > 0 ? '+' : points < 0 ? '−' : '') + Math.abs(points).toLocaleString();
+  }
+
+  function scoreLineItems(lines) {
+    return lines.map(([label, points]) =>
+      `<li class="${points > 0 ? 'gain' : ''}"><span>${esc(label)}</span><b>${signedPoints(points)}</b></li>`
+    ).join('');
+  }
+
+  function formatScoreDate(iso) {
+    if (!iso) return '';
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+    const date = new Date(dateOnly ? iso + 'T00:00:00' : iso);
+    if (Number.isNaN(date.valueOf())) return '';
+    const options = { month: 'short', day: 'numeric', year: 'numeric' };
+    if (!dateOnly) Object.assign(options, { hour: 'numeric', minute: '2-digit' });
+    return date.toLocaleString(undefined, options);
+  }
+
+  const scoreDifficulty = { tambay: 'Tambay', chismosa: 'Chismosa', marites: 'Marites' };
+  let displayedScoreBoard = null;
+
+  function renderScoreBoard() {
+    const board = S?.score_board;
+    const rules = S?.score_rules;
+    if (!board || !rules) return;
+    const signature = JSON.stringify([board, rules]);
+    if (signature === displayedScoreBoard) return;
+    displayedScoreBoard = signature;
+
+    document.getElementById('scores-best').textContent = board.score?.toLocaleString() ?? '—';
+    const bestDate = document.getElementById('scores-best-date');
+    const recorded = formatScoreDate(board.date);
+    bestDate.hidden = !recorded;
+    bestDate.dateTime = recorded ? board.date : '';
+    bestDate.textContent = recorded ? 'Set ' + recorded : '';
+    document.getElementById('scores-empty').hidden = board.history.length > 0;
+    document.getElementById('scores-history').innerHTML = board.history.map(entry => {
+      const meta = [scoreDifficulty[entry.difficulty], formatScoreDate(entry.date)].filter(Boolean);
+      const lines = Array.isArray(entry.lines)
+        ? entry.lines.filter(line => Array.isArray(line) && Number.isFinite(line[1]))
+        : [];
+      const heading = `
+        <span class="scores-entry-main">
+          <span class="scores-entry-points">
+            <b>${entry.score.toLocaleString()} pts</b>
+            ${entry.new_record ? '<span class="scores-entry-record">RECORD</span>' : ''}
+          </span>
+          ${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}
+        </span>`;
+      const entryClass = 'scores-entry' + (entry.new_record ? ' record' : '');
+      if (!lines.length) return `<div class="${entryClass} scores-entry-head">${heading}</div>`;
+      const minutes = Math.floor(entry.elapsed / 60);
+      const seconds = entry.elapsed % 60;
+      const facts = [
+        Number.isInteger(entry.elapsed) ? (minutes ? minutes + 'm ' : '') + seconds + 's' : '',
+        Number.isInteger(entry.proof_count) ? entry.proof_count + ' evidence points accepted' : '',
+      ].filter(Boolean);
+      return `<details class="${entryClass}">
+        <summary class="scores-entry-head">${heading}</summary>
+        <div class="scores-breakdown">
+          ${facts.length ? `<p>${esc(facts.join(' · '))}</p>` : ''}
+          <ul class="score-lines">${scoreLineItems(lines)}</ul>
+        </div>
+      </details>`;
+    }).join('');
+
+    document.getElementById('scores-qualifier').textContent =
+      `Only solved cases earn a score. An arrest needs ${rules.proof_needed} of ${rules.proof_total} evidence points.`;
+    const adjustments = [
+      ['Case solved', rules.base],
+      ['Each extra evidence point', rules.extra_proof],
+      ['Each suspect message', -rules.suspect_message],
+      ['Each police message', -rules.police_message],
+      ['Each refused arrest', -rules.refused_arrest],
+      ['Each full minute', -rules.minute],
+    ];
+    document.getElementById('scores-rules').innerHTML = adjustments.map(([label, points]) =>
+      `<div><dt>${label}</dt><dd class="${points < 0 ? 'cost' : ''}">${signedPoints(points)}</dd></div>`
+    ).join('') + `<div><dt>Minimum solved score</dt><dd>${rules.minimum.toLocaleString()}</dd></div>`;
+  }
+
+  scoresButton.addEventListener('click', () => {
+    if (scoresButton.disabled || scoresDialog.open) return;
+    renderScoreBoard();
+    scoresDialog.showModal();
+    scoresDialog.scrollTop = 0;
+    if (inflight?.type !== 'scores') emit('scores');
+  });
+  document.getElementById('scores-close').addEventListener('click', () => scoresDialog.close());
+  scoresDialog.addEventListener('close', () => {
+    if (!startMenu.hidden && !scoresButton.hidden) scoresButton.focus({ preventScroll: true });
+  });
+  scoresDialog.addEventListener('click', event => {
+    if (event.target !== scoresDialog) return;
+    const { left, right, top, bottom } = scoresDialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) scoresDialog.close();
+  });
+
   // ---------- end of game ----------
   function renderOutcome() {
     const o = S.outcome;
@@ -1582,22 +1781,24 @@
     card.hidden = !(won && o.score);
     if (!card.hidden) {
       document.getElementById('score-total').textContent = o.score.total;
-      document.getElementById('score-lines').innerHTML = o.score.lines.map(([label, pts]) =>
-        `<li class="${pts > 0 ? 'gain' : ''}"><span>${esc(label)}</span><b>${pts > 0 ? '+' : '−'}${Math.abs(pts)}</b></li>`).join('');
+      document.getElementById('score-lines').innerHTML = scoreLineItems(o.score.lines);
       const best = document.getElementById('score-best');
       best.className = 'score-best' + (o.new_record ? ' record' : '');
-      best.textContent = o.new_record
+      best.textContent = o.score_saved === false ? 'Score could not be saved.'
+        : o.new_record
         ? (o.best_before == null ? 'NEW HIGH SCORE! The first one on the board.' : 'NEW HIGH SCORE! The old one was ' + o.best_before + '.')
         : o.score.total === o.best_before ? 'You tied the high score of ' + o.best_before + '.'
         : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
     }
     overlay.hidden = false;
   }
-  document.getElementById('play-again').onclick = () => {
+  function leaveOutcome(action, data) {
     highScorePending = false;
     stopEndingMusic();
-    emit('new_game', { difficulty: lastDiff });
-  };
+    emit(action, data);
+  }
+  document.getElementById('play-again').onclick = () => leaveOutcome('new_game', { difficulty: lastDiff });
+  document.getElementById('return-menu').onclick = () => leaveOutcome('main_menu');
 
   // ---------- navbar and buttons ----------
   document.getElementById('new-game').onclick = () => {
@@ -1622,6 +1823,7 @@
   function setStartBusy(busy) {
     const b = document.getElementById('start-btn');
     b.disabled = busy;
+    scoresButton.disabled = busy;
     document.getElementById('how-btn').disabled = busy;   // can't open the rules while the case is being written
     document.querySelectorAll('.menu-diff-btn, .menu-back').forEach(x => { x.disabled = busy; });
     b.textContent = busy ? 'WRITING THE CASE...' : 'START GAME';
@@ -1633,6 +1835,7 @@
   const diffBox = document.getElementById('menu-diff');
   function showPicker(show) {
     document.getElementById('start-btn').hidden = show;
+    scoresButton.hidden = show;
     document.getElementById('how-btn').hidden = show;  // the rules button would crowd the level plates
     diffBox.hidden = !show;
     if (!show) document.querySelectorAll('.menu-diff-btn.chosen').forEach(x => x.classList.remove('chosen'));
@@ -1696,11 +1899,12 @@
   const soundBuffers = new Map();
   const musicBuffers = new Map();
   const musicLoading = new Set();
-  const loopTracks = new Map();
-  const loopVolumes = { 'investigation-loop': 0.55, 'officer-santos-loop': 0.50 };
+  const INVESTIGATION_VOLUME = 0.42;
+  const INVESTIGATION_LOOP_START = 5.73; // The intro plays once, before the beat-matched loop.
   let audioContext = null;
   let soundsMuted = false;
-  let activeLoop = null;
+  let investigationTrack = null;
+  let investigationAudible = false;
   let endingCue = null;
   let endingTrack = null;
   let highScorePending = false;
@@ -1770,6 +1974,7 @@
     const track = { source, gain };
     source.buffer = musicBuffers.get(name);
     source.loop = loop;
+    if (loop) source.loopStart = INVESTIGATION_LOOP_START;
     gain.gain.value = volume;
     source.connect(gain);
     gain.connect(audioContext.destination);
@@ -1796,28 +2001,22 @@
     level.linearRampToValueAtTime(volume, now + seconds);
   }
 
-  function selectLoop(name) {
-    if (name === activeLoop) return;
+  function setInvestigationAudible(audible) {
+    if (audible === investigationAudible) return;
     const now = audioContext.currentTime;
-    const seconds = BGM_FADE_MS / 1000;
-    if (activeLoop) fadeMusic(loopTracks.get(activeLoop), 0, now, seconds);
-    if (name) {
-      // A silent loop keeps its place so returning to it doesn't restart the track.
-      if (!loopTracks.has(name)) loopTracks.set(name, startMusic(name, 0, now, true));
-      fadeMusic(loopTracks.get(name), loopVolumes[name], now, seconds);
-    }
-    activeLoop = name;
+    // Muting keeps the track at its current position so unmuting doesn't restart it.
+    if (!investigationTrack) investigationTrack = startMusic('investigation-loop', 0, now, true);
+    fadeMusic(investigationTrack, audible ? INVESTIGATION_VOLUME : 0, now, BGM_FADE_MS / 1000);
+    investigationAudible = audible;
   }
 
-  function stopLoops(seconds) {
-    if (!loopTracks.size) return;
+  function stopInvestigationMusic(seconds) {
+    if (!investigationTrack) return;
     const now = audioContext.currentTime;
-    for (const track of loopTracks.values()) {
-      fadeMusic(track, 0, now, seconds);
-      track.source.stop(now + seconds);
-    }
-    loopTracks.clear();
-    activeLoop = null;
+    fadeMusic(investigationTrack, 0, now, seconds);
+    investigationTrack.source.stop(now + seconds);
+    investigationTrack = null;
+    investigationAudible = false;
   }
 
   function stopEndingMusic() {
@@ -1837,7 +2036,7 @@
 
   function resetGameMusic() {
     highScorePending = false;
-    stopLoops(0.15);
+    stopInvestigationMusic(0.15);
     stopEndingMusic();
   }
 
@@ -1845,7 +2044,7 @@
     if (!S?.started || !audioContext) return;
     if (S.outcome) {
       const wrong = S.outcome.result === 'wrong';
-      stopLoops(wrong ? 0.035 : 0.18);
+      stopInvestigationMusic(wrong ? 0.035 : 0.18);
       if (bgmMuted) stopEndingMusic();
       if (endingCue) {
         loadMusic(endingCue);
@@ -1858,15 +2057,11 @@
       return;
     }
     if (bgmMuted) {
-      selectLoop(null);
+      setInvestigationAudible(false);
       return;
     }
     prepareGameMusic();
-    const withOfficer = activeChat === POLICE;
-    if (withOfficer || musicBuffers.has('investigation-loop')) loadMusic('officer-santos-loop');
-    if (audioContext.state !== 'running') return;
-    const name = withOfficer && musicBuffers.has('officer-santos-loop') ? 'officer-santos-loop' : 'investigation-loop';
-    selectLoop(musicBuffers.has(name) ? name : null);
+    if (audioContext.state === 'running' && musicBuffers.has('investigation-loop')) setInvestigationAudible(true);
   }
 
   document.addEventListener('click', event => {

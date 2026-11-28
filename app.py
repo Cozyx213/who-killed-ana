@@ -20,6 +20,17 @@ import scores
 
 ROOT = Path(__file__).resolve().parent
 PROOF_NEEDED = 2  # how many of motive, method and time the player must prove before an arrest
+SCORE_RULES = {
+    "base": g.SCORE_BASE,
+    "minimum": g.SCORE_FLOOR,
+    "suspect_message": g.PER_SUSPECT_MESSAGE,
+    "police_message": g.PER_POLICE_MESSAGE,
+    "refused_arrest": g.PER_REFUSED_ARREST,
+    "minute": g.PER_MINUTE,
+    "extra_proof": g.BONUS_PER_EXTRA_POINT,
+    "proof_needed": PROOF_NEEDED,
+    "proof_total": len(g.POINTS),
+}
 MAX_TEXT = 1000  # longest chat message accepted from the page (police chat)
 SUSPECT_MAX_TEXT = 100  # longest message Jake can send a suspect: keeps each chatbot call (and its history) small
 POLICE_NAME = "San Lorenzo Police"
@@ -84,12 +95,13 @@ def new_game(difficulty=None):
 def public_state():
     """Everything the page may know. Never the killer, the case or the prompts, until the game is over.
 
-    Before the player starts, the page only gets started=False: nothing is
-    dealt and the game master API is not called until Start is pressed.
+    Before the player starts, send menu state and the shared scoreboard. The
+    case and game master call wait until the player chooses a difficulty.
     """
     if not st.session_state.get("game"):
+        board = scores.scoreboard()
         return {"started": False, "game_id": None, "handled": st.session_state.last_handled,
-                "high_score": scores.best()}
+                "high_score": board["score"], "score_board": board, "score_rules": SCORE_RULES}
     game, police, outcome = st.session_state.game, st.session_state.police, st.session_state.outcome
     return {
         "started": True,
@@ -131,6 +143,13 @@ def handle(event):
     kind = event.get("type")
     if kind == "new_game":
         new_game(event.get("difficulty"))
+        return
+    if kind == "scores":
+        return  # the next render rereads the shared scoreboard
+    if kind == "main_menu":
+        if st.session_state.get("outcome"):
+            st.session_state.game = None
+            st.session_state.outcome = None
         return
     if not st.session_state.game:  # start menu is up: only the Start button matters
         return
@@ -184,8 +203,14 @@ def handle(event):
             outcome = {"result": result, "accused": police["accused"]}
             if result == "solved":  # only a solved case is scored; the high score is saved here, once
                 try:
-                    outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, time.time() - stats["started"])
-                    outcome.update(scores.record(outcome["score"]["total"]))  # adds best_before and new_record
+                    elapsed = max(0, time.time() - stats["started"])
+                    outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, elapsed)
+                    outcome.update(scores.record(outcome["score"]["total"], details={
+                        "difficulty": game.get("difficulty", g.DEFAULT_DIFFICULTY),
+                        "elapsed": int(elapsed),
+                        "proof_count": sum(police["proven"].values()),
+                        "lines": outcome["score"]["lines"],
+                    }))
                 except Exception:  # a scoring problem must never block the arrest itself
                     log.exception("Scoring failed; the arrest still counts, without a score")
                     outcome.pop("score", None)
