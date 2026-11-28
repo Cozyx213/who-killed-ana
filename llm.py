@@ -9,6 +9,7 @@ load_dotenv(Path(__file__).with_name(".env"))
 # /v1/chat/completions rejects function tools unless reasoning is off.
 # The alternative, use_responses_api=True, returns content as reasoning
 # blocks instead of a string, which answer() would hand to the frontend.
+
 model = init_chat_model(
     model="gpt-6-luna",
     timeout=30,

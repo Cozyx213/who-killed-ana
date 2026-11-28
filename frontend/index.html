@@ -1,1616 +1,193 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KirkBook</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #18191a;
-    --surface: #242526;
-    --surface-2: #3a3b3c;
-    --hover: #3a3b3c;
-    --text: #e4e6eb;
-    --muted: #b0b3b8;
-    --blue: #2374e1;
-    --blue-hover: #1b64c6;
-    --green: #45bd62;
-    --red: #f3425f;
-    --yellow: #f7b928;
-    --divider: #3e4042;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 15px;
-    overflow-x: hidden;
-  }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  a { color: inherit; text-decoration: none; }
-  svg { display: block; }
-
-  /* ---------- TOP NAVBAR ---------- */
-  .navbar {
-    position: fixed; top: 0; left: 0; right: 0; height: 56px;
-    background: var(--surface);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.5);
-    z-index: 10;
-  }
-  .nav-left, .nav-right { display: flex; align-items: center; gap: 8px; flex: 1; }
-  .nav-right { justify-content: flex-end; }
-  .logo {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: var(--blue); color: #fff;
-    display: grid; place-items: center;
-    font: 700 28px/1 Arial, sans-serif;
-    flex-shrink: 0;
-  }
-  .search {
-    display: flex; align-items: center; gap: 8px;
-    background: var(--surface-2); border-radius: 50px;
-    padding: 0 12px; height: 40px; width: 240px; color: var(--muted);
-  }
-  .search input {
-    background: none; border: 0; outline: 0; color: var(--text);
-    width: 100%; font: inherit;
-  }
-  .search input::placeholder { color: var(--muted); }
-
-  .nav-center { display: flex; gap: 4px; justify-content: center; flex: 2; }
-  .nav-tab {
-    width: 110px; height: 50px; display: grid; place-items: center;
-    border-radius: 8px; color: var(--muted); position: relative;
-  }
-  .nav-tab:hover { background: var(--hover); }
-  .nav-tab.active { color: var(--blue); }
-  .nav-tab.active::after {
-    content: ""; position: absolute; bottom: -6px; left: 20%; right: 20%;
-    height: 3px; background: var(--blue); border-radius: 3px 3px 0 0;
-  }
-  .icon-btn {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: var(--surface-2); display: grid; place-items: center;
-    position: relative;
-  }
-  .icon-btn:hover { background: #4e4f50; }
-  .badge {
-    position: absolute; top: -3px; right: -3px;
-    background: var(--red); color: #fff; font-size: 12px; font-weight: 700;
-    min-width: 20px; height: 20px; border-radius: 10px; padding: 0 5px;
-    display: grid; place-items: center; border: 2px solid var(--surface);
-  }
-  .avatar {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: linear-gradient(135deg, #7c9cbf, #36506e);
-    display: grid; place-items: center; font-weight: 700; color: #fff;
-    flex-shrink: 0;
-  }
-  .avatar.sm { width: 36px; height: 36px; font-size: 14px; }
-  .avatar.xs { width: 24px; height: 24px; font-size: 11px; }
-
-  /* ---------- LAYOUT ---------- */
-  .layout {
-    display: grid;
-    grid-template-columns: 320px minmax(0, 1fr) 320px;
-    padding-top: 56px;
-    min-height: 100vh;
-  }
-
-  /* ---------- FEED ---------- */
-  .feed {
-    grid-column: 2;
-    width: 100%; max-width: 500px; margin: 0 auto; padding: 16px 0 32px;
-  }
-  .card {
-    background: var(--surface); border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(0,0,0,.4);
-    margin-bottom: 16px;
-  }
-
-  /* composer */
-  .composer { padding: 12px 16px; }
-  .composer-top { display: flex; align-items: center; gap: 8px; }
-  .composer-input {
-    flex: 1; background: var(--surface-2); border-radius: 50px;
-    height: 40px; display: flex; align-items: center; padding: 0 14px;
-    color: var(--muted); cursor: text;
-  }
-  .composer-input:hover { background: #4e4f50; }
-  .composer-actions {
-    display: flex; justify-content: space-between; margin-top: 8px;
-    border-top: 1px solid var(--divider); padding-top: 8px;
-  }
-  .composer-btn {
-    flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
-    height: 40px; border-radius: 8px; color: var(--muted); font-weight: 600;
-  }
-  .composer-btn:hover { background: var(--hover); }
-
-  /* post */
-  .post-head { display: flex; align-items: flex-start; gap: 8px; padding: 12px 16px 8px; position: relative; }
-  .post-meta { flex: 1; min-width: 0; }
-  .post-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-  .verified {
-    width: 14px; height: 14px; border-radius: 50%; background: var(--blue);
-    display: inline-grid; place-items: center; color: #fff; font-size: 9px;
-  }
-  .post-sub { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-  .post-more, .post-close {
-    width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-    color: var(--muted); font-size: 20px; flex-shrink: 0;
-  }
-  .post-more:hover, .post-close:hover { background: var(--hover); }
-  .post-text { padding: 0 16px 12px; font-size: 15px; line-height: 1.35; }
-  .post-text .more { color: var(--muted); font-weight: 600; cursor: pointer; }
-  .post-text .more:hover { text-decoration: underline; }
-
-  .post-img {
-    position: relative; width: 100%; aspect-ratio: 4 / 4.7;
-    background: linear-gradient(180deg, #2c3038, #15171b);
-    overflow: hidden;
-  }
-  .post-img .photo {
-    position: absolute; left: 8%; right: 8%; top: 10%; height: 52%;
-    background:
-      radial-gradient(ellipse at 40% 45%, #c79d86 0 18%, transparent 19%),
-      linear-gradient(160deg, #6b7f97, #2e3c4f);
-    border-radius: 6px;
-    box-shadow: inset 0 0 40px rgba(0,0,0,.4);
-  }
-  .post-img .paper {
-    position: absolute; left: 16%; right: 16%; top: 34%; height: 28%;
-    background: linear-gradient(90deg, #efe9da, #d9d1bd);
-    border-radius: 3px; transform: rotate(-4deg); opacity: .85;
-  }
-  .post-img .logo-s {
-    position: absolute; top: 18%; right: 14%; color: #fff;
-    font: 800 40px/1 Arial, sans-serif;
-  }
-  .post-img .caption-bar {
-    position: absolute; left: 18%; top: 66%;
-    background: var(--yellow); color: #111; font-size: 11px; font-weight: 700;
-    padding: 3px 8px; border-radius: 2px;
-  }
-  .post-img .headline {
-    position: absolute; left: 10%; right: 10%; bottom: 8%;
-    color: #fff; font-weight: 800; text-align: center; font-size: 20px; line-height: 1.15;
-    text-transform: uppercase;
-  }
-  .post-img .headline::before {
-    content: ""; display: block; width: 60px; height: 3px; background: #fff; margin: 0 auto 12px;
-  }
-
-  .post-stats {
-    display: flex; justify-content: space-between; padding: 10px 16px;
-    color: var(--muted); font-size: 15px;
-  }
-  .reactions { display: flex; align-items: center; gap: 6px; }
-  .react-dots {
-    width: 18px; height: 18px; border-radius: 50%;
-    background: linear-gradient(135deg, #2374e1, #a64dff); display: inline-block;
-  }
-  .react-dots.heart { background: var(--red); }
-  .post-stats .right span + span { margin-left: 12px; }
-  .post-actions {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    margin: 0 8px; border-top: 1px solid var(--divider); padding: 4px 0;
-  }
-  .act {
-    height: 40px; display: flex; align-items: center; justify-content: center; gap: 8px;
-    color: var(--muted); font-weight: 600; border-radius: 6px;
-  }
-  .act:hover { background: var(--hover); }
-  .act.liked { color: var(--blue); }
-
-  .comment-row { display: flex; gap: 8px; padding: 12px 16px 16px; align-items: center; }
-  .comment-box {
-    flex: 1; background: var(--surface-2); border-radius: 50px; height: 36px;
-    display: flex; align-items: center; padding: 0 12px; color: var(--muted); font-size: 14px;
-  }
-  .comment-list { padding: 0 16px 12px; }
-  .comment { display: flex; gap: 8px; margin-bottom: 10px; }
-  .comment .bubble {
-    background: var(--surface-2); border-radius: 18px; padding: 8px 12px; font-size: 14px;
-  }
-  .comment .bubble b { font-size: 13px; display: block; margin-bottom: 2px; }
-  .comment .meta { font-size: 12px; color: var(--muted); margin: 4px 12px 0; }
-
-  /* ---------- RIGHT SIDEBAR ---------- */
-  .rightbar {
-    position: sticky; top: 56px; height: calc(100vh - 56px);
-    overflow-y: auto; padding: 16px 12px;
-  }
-  .rightbar::-webkit-scrollbar { width: 6px; }
-  .rightbar::-webkit-scrollbar-thumb { background: #4e4f50; border-radius: 3px; }
-  .contacts-title {
-    display: flex; justify-content: space-between; align-items: center;
-    color: var(--muted); font-weight: 600; font-size: 17px; margin: 0 8px 8px;
-  }
-  .contact {
-    display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer; font-weight: 500;
-  }
-  .contact:hover { background: var(--hover); }
-  .contact .dot {
-    width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-left: auto;
-  }
-  .contact .dot.off { background: transparent; }
-
-  /* ---------- RESPONSIVE ---------- */
-  @media (max-width: 1200px) {
-    .layout { grid-template-columns: minmax(0, 1fr) 320px; }
-    .feed { grid-column: 1; }
-  }
-  @media (max-width: 900px) {
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    .rightbar { display: none; }
-    .search { width: 40px; padding: 0; justify-content: center; }
-    .search input { display: none; }
-    .nav-tab { width: 70px; }
-  }
-  @media (max-width: 520px) {
-    .feed { max-width: 100%; padding: 12px 0 24px; }
-    .card { border-radius: 0; }
-    .nav-tab { width: 56px; }
-    .nav-center { display: none; }
-    .nav-left .search { display: none; }
-  }
-
-  /* ---------- SAMPLE POST IMAGE ---------- */
-  .post-photo {
-    width: 100%; aspect-ratio: 16 / 10; display: grid; place-items: center;
-    font-size: 64px;
-  }
-
-  /* ---------- CHAT ---------- */
-  .chat-dock {
-    position: fixed; bottom: 0; right: 80px; z-index: 30;
-    display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 10px;
-    pointer-events: none;
-  }
-  .chat-win {
-    width: 328px; height: 455px; max-height: calc(100vh - 72px);
-    background: var(--surface); border-radius: 8px 8px 0 0;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.6);
-    display: flex; flex-direction: column; pointer-events: auto;
-  }
-  .chat-win.min { height: 48px; }
-  .chat-win.min .chat-body, .chat-win.min .chat-form { display: none; }
-  .chat-head {
-    display: flex; align-items: center; gap: 8px; padding: 6px 8px; height: 48px; flex-shrink: 0;
-    box-shadow: 0 1px 2px rgba(0,0,0,.4); cursor: pointer;
-  }
-  .chat-head .who { flex: 1; min-width: 0; }
-  .chat-head .who b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chat-head .who small { color: var(--muted); font-size: 12px; }
-  .chat-head button {
-    width: 28px; height: 28px; border-radius: 50%; color: var(--blue);
-    display: grid; place-items: center; font-size: 16px; flex-shrink: 0;
-  }
-  .chat-head button:hover { background: var(--hover); }
-  .chat-body {
-    flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 3px;
-  }
-  .chat-body::-webkit-scrollbar { width: 6px; }
-  .chat-body::-webkit-scrollbar-thumb { background: #4e4f50; border-radius: 3px; }
-  .chat-intro { text-align: center; color: var(--muted); font-size: 12px; margin: 8px 0 14px; }
-  .chat-intro .avatar { margin: 0 auto 6px; width: 60px; height: 60px; font-size: 24px; }
-  .chat-intro b { display: block; color: var(--text); font-size: 16px; }
-  .msg {
-    max-width: 72%; padding: 8px 12px; border-radius: 18px; font-size: 15px; line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-  .msg.them { align-self: flex-start; background: var(--surface-2); }
-  .msg.me { align-self: flex-end; background: var(--blue); color: #fff; }
-  .msg.typing { color: var(--muted); letter-spacing: 2px; }
-  .chat-form { display: flex; align-items: center; gap: 6px; padding: 8px; flex-shrink: 0; }
-  .chat-form input {
-    flex: 1; min-width: 0; height: 36px; border-radius: 18px; border: 0; outline: 0;
-    background: var(--surface-2); color: var(--text); padding: 0 12px; font: inherit;
-  }
-  .chat-form input::placeholder { color: var(--muted); }
-  .chat-form button {
-    width: 36px; height: 36px; border-radius: 50%; color: var(--blue); display: grid; place-items: center;
-    flex-shrink: 0;
-  }
-  .chat-form button:hover { background: var(--hover); }
-  .chat-fab {
-    position: fixed; right: 16px; bottom: 16px; z-index: 31;
-    width: 48px; height: 48px; border-radius: 50%; background: var(--surface-2);
-    display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.5);
-  }
-  .chat-fab:hover { background: #4e4f50; }
-  @media (max-width: 900px) {
-    .chat-dock { right: 8px; left: 8px; justify-content: flex-start; }
-    .chat-win { width: min(328px, 100%); }
-    .chat-win:not(:first-child) { display: none; }
-    .chat-fab { bottom: 16px; }
-    .chat-dock:not(:empty) ~ .chat-fab { display: none; }
-  }
-
-  /* ---------- MODAL (close button behavior) ---------- */
-  .post.hidden { display: none; }
-  .toast {
-    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px);
-    background: #e4e6eb; color: #111; padding: 10px 18px; border-radius: 8px; font-weight: 600;
-    transition: transform .3s ease; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,.5);
-  }
-  .toast.show { transform: translateX(-50%) translateY(0); }
-  /* ================= PIXEL STYLE ================= */
-  :root {
-    --bg: #14121f;
-    --surface: #26233a;
-    --surface-2: #3b3658;
-    --hover: #4a4470;
-    --text: #f4f0e0;
-    --muted: #a9a3c7;
-    --blue: #3b82ff;
-    --green: #5ee05e;
-    --red: #ff4466;
-    --yellow: #ffd23f;
-    --divider: #000;
-    --px: #000;
-  }
-  *, *::before, *::after { border-radius: 0 !important; }
-  body {
-    font-family: "Pixelify Sans", "Courier New", monospace;
-    font-size: 16px;
-    -webkit-font-smoothing: none;
-    font-smooth: never;
-    background-color: var(--bg);
-    background-image:
-      linear-gradient(rgba(255,255,255,.03) 2px, transparent 2px),
-      linear-gradient(90deg, rgba(255,255,255,.03) 2px, transparent 2px);
-    background-size: 16px 16px;
-  }
-  svg { shape-rendering: crispEdges; }
-  ::selection { background: var(--yellow); color: #000; }
-
-  /* navbar */
-  .navbar { box-shadow: none; border-bottom: 4px solid var(--px); height: 56px; }
-  .logo {
-    font-family: "Press Start 2P", monospace; font-size: 20px;
-    border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
-    padding: 4px 0 0 3px;
-  }
-  .search, .composer-input, .comment-box, .chat-form input {
-    border: 3px solid var(--px);
-    box-shadow: inset 3px 3px 0 rgba(0,0,0,.35);
-  }
-  .nav-tab.active::after { height: 4px; bottom: -3px; left: 10%; right: 10%; }
-  .icon-btn, .chat-fab {
-    border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
-  }
-  .icon-btn:active, .chat-fab:active, .act:active, .composer-btn:active {
-    transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px);
-  }
-  .badge {
-    font-family: "Press Start 2P", monospace; font-size: 8px;
-    border: 2px solid var(--px); top: -8px; right: -8px; min-width: 18px; height: 18px; padding: 0 3px;
-  }
-  .avatar { border: 3px solid var(--px); image-rendering: pixelated; }
-  .avatar.xs { border-width: 2px; }
-
-  /* cards */
-  .card {
-    border: 4px solid var(--px);
-    box-shadow: 6px 6px 0 var(--px);
-    margin-bottom: 22px;
-  }
-  .composer-actions, .post-actions { border-top: 3px solid var(--px); }
-  .composer-btn, .act { border: 3px solid transparent; }
-  .composer-btn:hover, .act:hover {
-    background: var(--hover); border-color: var(--px); box-shadow: 3px 3px 0 var(--px);
-  }
-  .act.liked { color: var(--yellow); }
-  .post-name { font-weight: 700; letter-spacing: .3px; }
-  .verified { border: 2px solid var(--px); width: 16px; height: 16px; }
-  .react-dots { border: 2px solid var(--px); background: var(--blue); }
-  .react-dots.heart { background: var(--red); }
-  .post-more:hover, .post-close:hover { outline: 3px solid var(--px); }
-
-  /* post media: chunky pixel grid overlay */
-  .post-photo, .post-img {
-    position: relative; border-top: 4px solid var(--px); border-bottom: 4px solid var(--px);
-    image-rendering: pixelated;
-  }
-  .post-photo::after, .post-img::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image:
-      linear-gradient(rgba(0,0,0,.22) 2px, transparent 2px),
-      linear-gradient(90deg, rgba(0,0,0,.22) 2px, transparent 2px);
-    background-size: 10px 10px;
-  }
-  .post-img .headline, .post-img .logo-s, .post-img .caption-bar {
-    font-family: "Press Start 2P", monospace;
-  }
-  .post-img .headline { font-size: 13px; line-height: 1.6; text-shadow: 3px 3px 0 #000; }
-  .post-img .logo-s { font-size: 28px; text-shadow: 3px 3px 0 #000; }
-  .post-img .caption-bar { font-size: 8px; border: 2px solid var(--px); }
-  .post-img .photo, .post-img .paper { border: 3px solid var(--px); box-shadow: 4px 4px 0 rgba(0,0,0,.5); }
-  .comment .bubble { border: 3px solid var(--px); }
-
-  /* contacts */
-  .contacts-title {
-    font-family: "Press Start 2P", monospace; font-size: 11px; color: var(--yellow);
-    text-transform: uppercase;
-  }
-  .contact { border: 3px solid transparent; }
-  .contact:hover { border-color: var(--px); box-shadow: 3px 3px 0 var(--px); }
-  .contact .dot { width: 10px; height: 10px; border: 2px solid var(--px); }
-  .contact .dot.off { border-color: transparent; }
-
-  /* chat */
-  .chat-win {
-    border: 4px solid var(--px); border-bottom: 0;
-    box-shadow: 6px 0 0 var(--px);
-  }
-  .chat-head { background: var(--blue); box-shadow: none; border-bottom: 4px solid var(--px); height: 52px; }
-  .chat-win.min { height: 52px; }
-  .chat-head .who b { color: #fff; }
-  .chat-head .who small { color: #dbe7ff; }
-  .chat-head button { color: #fff; border: 2px solid transparent; }
-  .chat-head button:hover { background: rgba(0,0,0,.25); border-color: var(--px); }
-  .msg { border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px); margin-bottom: 5px; }
-  .msg.me { background: var(--blue); }
-  .chat-form { border-top: 4px solid var(--px); }
-  .chat-form button { border: 3px solid var(--px); background: var(--blue); color: #fff; box-shadow: 2px 2px 0 var(--px); }
-  .chat-form button:hover { background: #2563d9; }
-  .chat-intro b { font-family: "Press Start 2P", monospace; font-size: 10px; margin-bottom: 6px; }
-
-  .toast {
-    font-family: "Press Start 2P", monospace; font-size: 10px;
-    background: var(--yellow); color: #000; border: 4px solid var(--px); box-shadow: 5px 5px 0 var(--px);
-  }
-  ::-webkit-scrollbar { width: 12px; }
-  ::-webkit-scrollbar-track { background: var(--bg); }
-  ::-webkit-scrollbar-thumb, .rightbar::-webkit-scrollbar-thumb, .chat-body::-webkit-scrollbar-thumb {
-    background: var(--surface-2); border: 2px solid var(--px);
-  }
-  @media (max-width: 520px) {
-    .card { border-left: 0; border-right: 0; box-shadow: 0 6px 0 var(--px); }
-  }
-  /* ================= MURDER MYSTERY ================= */
-  :root {
-    --bg: #0a0809;
-    --surface: #17120f;
-    --surface-2: #2a211c;
-    --hover: #3a2a22;
-    --text: #e6dcc3;
-    --muted: #9a8b74;
-    --blue: #b3121d;      /* accent: blood red */
-    --blue-hover: #8a0d16;
-    --green: #7fae5a;
-    --red: #e0202c;
-    --yellow: #e8b923;
-    --px: #000;
-  }
-  body {
-    background-image:
-      linear-gradient(rgba(179,18,29,.05) 2px, transparent 2px),
-      linear-gradient(90deg, rgba(179,18,29,.05) 2px, transparent 2px);
-  }
-  /* scanlines + vignette */
-  body::after {
-    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100;
-    background:
-      repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px),
-      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%);
-  }
-  ::selection { background: var(--red); color: #fff; }
-
-  /* police tape */
-  .tape {
-    position: fixed; top: 56px; left: 0; right: 0; height: 24px; z-index: 9; overflow: hidden;
-    background: var(--yellow); color: #000;
-    border-bottom: 4px solid var(--px);
-    font: 10px/20px "Press Start 2P", monospace; white-space: nowrap;
-  }
-  .tape-run { display: inline-block; animation: tape 40s linear infinite; }
-  @keyframes tape { to { transform: translateX(-50%); } }
-  .layout { padding-top: 80px; }
-  .rightbar { top: 80px; height: calc(100vh - 80px); }
-  .chat-win { max-height: calc(100vh - 96px); }
-
-  .logo { background: var(--blue); animation: flicker 6s steps(1) infinite; }
-  @keyframes flicker {
-    0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: .35; } 49% { opacity: 1; }
-    50% { opacity: .5; } 51% { opacity: 1; } 80% { opacity: 1; } 81% { opacity: .4; } 82% { opacity: 1; }
-  }
-  .nav-tab.active { color: var(--red); }
-  .nav-tab.active::after { background: var(--red); }
-  .badge { background: var(--red); animation: pulse 1.2s steps(2) infinite; }
-  @keyframes pulse { 50% { background: #6d0b12; } }
-  .avatar { background: #3b3029; filter: saturate(.55) contrast(1.1); }
-
-  .card { box-shadow: 6px 6px 0 #3a0a0e; }
-  .post-name { color: #f2e8d0; }
-  .act.liked { color: var(--red); }
-  .react-dots { background: var(--red); }
-  .react-dots.heart { background: #5a0a10; }
-  .verified { background: var(--blue); }
-  .post-text .more { color: var(--yellow); }
-  .post-photo { filter: grayscale(.35) contrast(1.1); }
-
-  /* breaking-news graphic */
-  .post-img { background: linear-gradient(180deg, #05060c 0%, #141a2a 55%, #3a0d12 100%); }
-  .post-img .photo {
-    left: 0; right: 0; top: 0; height: 100%; border: 0 !important; box-shadow: none !important;
-    background:
-      radial-gradient(circle at 76% 20%, #e6dcc3 0 5%, rgba(230,220,195,.18) 5.5% 10%, transparent 10.5%),
-      linear-gradient(#000, #000) 44% 62% / 6% 34% no-repeat,
-      linear-gradient(#000, #000) 44% 30% / 10% 5% no-repeat,
-      linear-gradient(90deg, transparent, rgba(232,185,35,.35)) 100% 29% / 46% 6% no-repeat,
-      linear-gradient(#000, #000) 0 100% / 100% 24% no-repeat;
-  }
-  .post-img .logo-s { top: 6%; right: 6%; color: var(--red); }
-  .post-img .caption-bar { left: 50%; top: auto; bottom: 30%; transform: translateX(-50%); white-space: nowrap; background: var(--yellow); }
-  .post-img .headline {
-    font-size: 22px; color: var(--red); text-shadow: 4px 4px 0 #000; bottom: 9%;
-    animation: flicker 5s steps(1) infinite;
-  }
-  .post-img .headline::before { display: none; }
-
-  /* suspects list */
-  .contacts-title { color: var(--red); font-size: 10px; }
-  .contact.victim { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
-  .contact .dot { background: var(--green); }
-  .contact .dot.off { background: transparent; }
-
-  /* chat */
-  .chat-win { box-shadow: 6px 0 0 #3a0a0e; }
-  .chat-head { background: #5a0a10; }
-  .chat-head .who small { color: #e3b9b9; }
-  .msg.them { background: var(--surface-2); }
-  .msg.me { background: var(--blue); }
-  .msg.typing { color: var(--red); }
-  .chat-form button { background: var(--blue); }
-  .chat-form button:hover { background: var(--blue-hover); }
-  .undelivered {
-    align-self: flex-end; color: var(--red); font-size: 12px; margin: -2px 2px 6px;
-  }
-  .undelivered::before { content: "! "; font-weight: 700; }
-  .toast { background: var(--red); color: #fff; }
-  @media (prefers-reduced-motion: reduce) {
-    .tape-run, .logo, .badge, .post-img .headline { animation: none; }
-  }
-  /* ---------- 911 REPORT CARD ---------- */
-  .report {
-    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center;
-    padding: 12px; margin: 0 6px 24px 0;
-  }
-  .report-call { display: grid; justify-items: center; gap: 8px; color: var(--red); padding: 0 4px; }
-  .report-call b { font: 14px "Press Start 2P", monospace; color: var(--text); }
-  .report-main { display: grid; gap: 8px; min-width: 0; }
-  .report-main label { font: 9px "Press Start 2P", monospace; color: var(--muted); text-transform: uppercase; }
-  .report-main select {
-    width: 100%; height: 38px; padding: 0 8px; font: inherit; color: var(--text);
-    background: var(--surface-2); border: 3px solid var(--px);
-    box-shadow: inset 3px 3px 0 rgba(0,0,0,.35); cursor: pointer;
-  }
-  .report-main select:focus-visible, .report-main button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-  .report-main button {
-    height: 38px; background: var(--blue); color: #fff;
-    font: 11px "Press Start 2P", monospace; text-transform: uppercase;
-    border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
-  }
-  .report-main button:hover { background: var(--blue-hover); }
-  .report-main button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
-  .report-status { grid-column: 1 / -1; font-size: 14px; color: var(--yellow); line-height: 1.3; }
-  .report-status:empty { display: none; }
-  .leftbar { grid-column: 1; position: sticky; top: 80px; align-self: start; padding: 16px 12px; }
-  .leftbar .report { margin: 0 6px 0 0; }
-  @media (max-width: 1200px) {
-    .leftbar { grid-row: 1; position: static; width: 100%; max-width: 500px; margin: 0 auto; padding: 16px 0 0; }
-    .leftbar .report { margin: 0; }
-    .feed { grid-row: 2; }
-    .rightbar { grid-column: 2; grid-row: 1 / span 2; }
-  }
-  /* ---------- NOTEPAD ---------- */
-  .leftbar { max-height: calc(100vh - 80px); overflow-y: auto; }
-  .notepad { margin: 22px 6px 6px 0; padding: 12px; display: grid; gap: 10px; }
-  .notepad-title { font: 11px "Press Start 2P", monospace; color: var(--red); text-transform: uppercase; }
-  .note-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-  .note-tab {
-    width: 36px; height: 36px; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px;
-    border: 3px solid var(--px); box-shadow: 2px 2px 0 var(--px); opacity: .55; position: relative;
-  }
-  .note-tab:hover { opacity: .85; }
-  .note-tab.active { opacity: 1; outline: 3px solid var(--yellow); outline-offset: 1px; }
-  .note-tab:focus-visible { outline: 3px solid var(--text); outline-offset: 1px; }
-  .note-tab.has::after {
-    content: ""; position: absolute; top: -6px; right: -6px; width: 8px; height: 8px;
-    background: var(--yellow); border: 2px solid var(--px);
-  }
-  .note-name { font-weight: 700; color: var(--text); }
-  #note-text {
-    width: 100%; min-height: 200px; resize: vertical; padding: 2px 10px;
-    font: 16px/24px "Pixelify Sans", "Courier New", monospace; color: #2a1c12;
-    border: 3px solid var(--px); box-shadow: inset 3px 3px 0 rgba(0,0,0,.25); outline: 0;
-    background-color: #d9cba6;
-    background-image: repeating-linear-gradient(transparent 0 22px, rgba(120,60,40,.35) 22px 24px);
-    background-attachment: local;
-  }
-  #note-text::placeholder { color: #7a6a52; }
-  #note-text:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-  .note-saved { font-size: 12px; color: var(--muted); min-height: 14px; }
-  @media (max-width: 1200px) {
-    .leftbar { max-height: none; overflow: visible; }
-    .notepad { margin: 22px 0 0; }
-    #note-text { min-height: 120px; }
-  }
-  /* ---------- NEW GAME BUTTON + PICTURE AVATARS ---------- */
-  .newgame {
-    height: 40px; padding: 0 12px; margin-right: 4px; background: var(--yellow); color: #000;
-    font: 10px "Press Start 2P", monospace; text-transform: uppercase; white-space: nowrap;
-    border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
-  }
-  .newgame:hover { background: #ffd95a; }
-  .newgame:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
-  .newgame:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
-  .avatar, .note-tab { image-rendering: pixelated; }
-  @media (max-width: 520px) { .newgame { padding: 0 8px; font-size: 8px; } }
-  /* online = bright green */
-  .contact .dot { width: 12px; height: 12px; background: #35e04f; border: 2px solid var(--px); box-shadow: 0 0 0 2px rgba(53,224,79,.25); }
-  .contact .dot.off { background: transparent; border-color: transparent; box-shadow: none; }
-  .chat-head .who small.on { color: #6dff84; }
-  .chat-head .who small.on::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: #35e04f; border: 2px solid var(--px); }
-  /* ---------- POST IMAGES (pixel art in /posts) ---------- */
-  img.post-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; image-rendering: pixelated; filter: none; }
-  .post-img { aspect-ratio: 64 / 75; }
-  .post-img::after { display: none; }
-  .post-img .photo { background: url(posts/news.png) center / cover no-repeat; image-rendering: pixelated; }
-  .post-img .caption-bar { left: 5%; top: 5%; bottom: auto; transform: none; }
-  .post-img .headline { bottom: 5%; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KirkBook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<!-- ================= TOP NAVBAR ================= -->
-<div class="tape" aria-hidden="true"><div class="tape-run">CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; </div></div>
-<header class="navbar">
-  <div class="nav-left">
-    <div class="logo" title="KirkBook">K</div>
-    <label class="search">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="text" placeholder="Search for clues" aria-label="Search for clues">
-    </label>
+  <!-- Crime-scene ticker & top navbar -->
+  <div class="tape" aria-hidden="true">
+    <div class="tape-run">CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; CRIME SCENE &#9760; DO NOT CROSS &#9760; WHO KILLED ANA? &#9760; </div>
   </div>
 
-  <div class="nav-right">
-    <button class="newgame" id="new-game" title="Deal five new classmates and a new case">New game</button>
-    <button class="icon-btn" title="Menu" aria-label="Menu">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
-    </button>
-    <button class="icon-btn" title="Messenger" aria-label="Messenger">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.4 3.7 7.1V22l3.4-1.9c.9.2 1.8.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.5 2.7 4.9-2.7z"/></svg>
-      <span class="badge">1</span>
-    </button>
-    <button class="icon-btn" title="Notifications" aria-label="Notifications">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7v4.6L3.3 17.3A1 1 0 004 19h16a1 1 0 00.7-1.7L19 13.6V9a7 7 0 00-7-7zM9 20a3 3 0 006 0z"/></svg>
-      <span class="badge">5</span>
-    </button>
-    <button class="avatar" title="Jake" aria-label="Account" style="font-size:14px">J</button>
-  </div>
-</header>
-
-<!-- ================= MAIN LAYOUT ================= -->
-<div class="layout">
-
-  <!-- LEFT: 911 report and notepad -->
-  <aside class="leftbar">
-    <form class="card report" id="report-form">
-      <div class="report-call">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 2h3.2l1.6 5-2.3 1.8a12 12 0 006.1 6.1L17 12.6l5 1.6v3.2c0 2.5-2 4.6-4.6 4.6C9 22 2 15 2 6.600 2 4 4 2 6.600 2z"/></svg>
-        <b>911</b>
-      </div>
-      <div class="report-main">
-        <label for="report-who">Report a person</label>
-        <select id="report-who" required>
-          <option value="">Select a person...</option>
-        </select>
-        <button type="submit">Report</button>
-      </div>
-      <p class="report-status" id="report-status" role="status" aria-live="polite"></p>
-    </form>
-
-    <section class="card notepad">
-      <div class="notepad-title">Notepad</div>
-      <div class="note-tabs" id="note-tabs"></div>
-      <label class="note-name" id="note-name" for="note-text">Notes</label>
-      <textarea id="note-text" rows="8" placeholder="Write what you know about this person..." spellcheck="false"></textarea>
-      <div class="note-saved" id="note-saved" role="status" aria-live="polite"></div>
-    </section>
-  </aside>
-
-  <!-- FEED: posts are drawn from the game state -->
-  <main class="feed" id="feed">
-    <section class="card composer">
-      <div class="composer-top">
-        <div class="avatar sm">J</div>
-        <div class="composer-input">What do you know, Jake?</div>
-      </div>
-      <div class="composer-actions">
-        <button class="composer-btn" title="Live video">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f3425f" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
-          Live video
-        </button>
-        <button class="composer-btn" title="Photo/video">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#45bd62" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 8"/></svg>
-          Photo/video
-        </button>
-        <button class="composer-btn" title="Feeling/activity">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f7b928" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="#f7b928"/><circle cx="15" cy="10" r="1" fill="#f7b928"/></svg>
-          Feeling/activity
-        </button>
-      </div>
-    </section>
-  </main>
-
-  <!-- RIGHT SIDEBAR -->
-  <aside class="rightbar">
-    <div class="contacts-title">
-      <span>Persons of interest</span>
+  <header class="navbar">
+    <div class="nav-left">
+      <div class="logo" title="KirkBook">K</div>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input type="text" placeholder="Search for clues" aria-label="Search for clues">
+      </label>
     </div>
-    <div id="contacts"></div>
-  </aside>
 
-</div>
+    <div class="nav-right">
+      <button class="newgame" id="new-game" title="Deal five new classmates and a new case">New game</button>
+      <button class="icon-btn" title="Menu" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+      </button>
+      <button class="icon-btn" title="Messenger" aria-label="Messenger">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.4 3.7 7.1V22l3.4-1.9c.9.2 1.8.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.5 2.7 4.9-2.7z"/></svg>
+        <span class="badge">1</span>
+      </button>
+      <button class="icon-btn" title="Notifications" aria-label="Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7v4.6L3.3 17.3A1 1 0 004 19h16a1 1 0 00.7-1.7L19 13.6V9a7 7 0 00-7-7zM9 20a3 3 0 006 0z"/></svg>
+        <span class="badge">5</span>
+      </button>
+      <button class="avatar" title="Jake" aria-label="Account" style="font-size:14px">J</button>
+    </div>
+  </header>
 
-<div class="chat-dock" id="chat-dock"></div>
-<button class="chat-fab" id="chat-fab" title="New message" aria-label="New message">
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/></svg>
-</button>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<!-- Start menu: full-bleed art behind an HTML title and the button. Nothing is dealt
-     (and the game master API is not called) until the player presses the button. -->
-<div class="start-menu" id="start-menu">
-  <div class="menu-panel">
-    <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
-    <p class="menu-high" id="menu-high" hidden></p>
-    <div class="menu-actions">
-      <button class="menu-start" id="start-btn" type="button">START GAME</button>
-      <!-- Difficulty: revealed by START GAME. The level only reaches Python (and the
-           game master API is only called) once the player picks one. -->
-      <div class="menu-diff" id="menu-diff" hidden>
-        <p class="menu-diff-label">PICK YOUR DIFFICULTY</p>
-        <div class="menu-diff-row">
-          <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
-          <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
-          <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
+  <!-- Main 3-column layout -->
+  <div class="layout">
+    <aside class="leftbar">
+      <form class="card report" id="report-form">
+        <div class="report-call">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 2h3.2l1.6 5-2.3 1.8a12 12 0 006.1 6.1L17 12.6l5 1.6v3.2c0 2.5-2 4.6-4.6 4.6C9 22 2 15 2 6.6 2 4 4 2 6.6 2z"/></svg>
+          <b>911</b>
         </div>
-        <button class="menu-back" id="back-btn" type="button">BACK</button>
-      </div>
-      <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto">HOW TO PLAY</button>
-    </div>
-    <p class="menu-hint" id="start-hint" hidden></p>
+        <div class="report-main">
+          <label for="report-who">Report a person</label>
+          <select id="report-who" required>
+            <option value="">Select a person...</option>
+          </select>
+          <button type="submit">Report</button>
+        </div>
+        <p class="report-status" id="report-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="card hints" id="hints-card">
+        <div class="hints-head">
+          <div class="hints-title">Case hints</div>
+          <span class="hints-count" id="hints-count">0/4</span>
+        </div>
+        <button type="button" class="hint-btn" id="hint-btn">&#128161; Get hint</button>
+        <ol class="hint-list" id="hint-list"></ol>
+      </section>
+
+      <section class="card notepad">
+        <div class="notepad-title">Notepad</div>
+        <div class="note-tabs" id="note-tabs"></div>
+        <label class="note-name" id="note-name" for="note-text">Notes</label>
+        <textarea id="note-text" rows="8" placeholder="Write what you know about this person..." spellcheck="false"></textarea>
+        <div class="note-saved" id="note-saved" role="status" aria-live="polite"></div>
+      </section>
+    </aside>
+
+    <main class="feed" id="feed">
+      <section class="card composer">
+        <div class="composer-top">
+          <div class="avatar sm">J</div>
+          <div class="composer-input">What do you know, Jake?</div>
+        </div>
+        <div class="composer-actions">
+          <button class="composer-btn" title="Live video">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f3425f" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
+            Live video
+          </button>
+          <button class="composer-btn" title="Photo/video">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#45bd62" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 8"/></svg>
+            Photo/video
+          </button>
+          <button class="composer-btn" title="Feeling/activity">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f7b928" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="#f7b928"/><circle cx="15" cy="10" r="1" fill="#f7b928"/></svg>
+            Feeling/activity
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <aside class="rightbar">
+      <div class="contacts-title"><span>Persons of interest</span></div>
+      <div id="contacts"></div>
+    </aside>
   </div>
-  <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Music on/off">&#9835;</button>
-</div>
-<audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
 
-<!-- How to play: opened from the start menu -->
-<div class="howto" id="howto" hidden>
-  <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howto-title">
-    <div class="howto-tape"><b>CASE FILE &mdash; RULES</b></div>
-    <div class="howto-body">
-      <h2 class="howto-title" id="howto-title">HOW TO PLAY</h2>
+  <!-- Chat dock, floating button, toast -->
+  <div class="chat-dock" id="chat-dock"></div>
+  <button class="chat-fab" id="chat-fab" title="New message" aria-label="New message">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/></svg>
+  </button>
 
-      <h3><span>1</span> THE CASE</h3>
-      <p>You are <b>Jake</b>, Ana Reyes&rsquo;s friend. Ana is dead, and one of her five classmates did it. Each game deals a brand new case and a new killer.</p>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      <h3><span>2</span> QUESTION THE SUSPECTS</h3>
-      <p>Open a chat with anyone in <b>Persons of interest</b> and start asking. They are all AI, so ask anything you like, but the killer will dodge and lie. Everyone else only knows pieces of the truth. Messages are capped at 100 characters. Check the KirkBook feed for public clues, and use the notes in each chat to keep track.</p>
-
-      <h3><span>3</span> FIND THE EVIDENCE</h3>
-      <p>There are three things to prove:</p>
-      <ul class="howto-evidence">
-        <li><b>MOTIVE</b> <i>Why was Ana killed?</i></li>
-        <li><b>METHOD</b> <i>How was she killed?</i></li>
-        <li><b>TIME</b> <i>When did it happen?</i></li>
-      </ul>
-      <p class="howto-key">You need <b>2 out of 3</b> to get an arrest. A lucky guess is not proof: you have to back it up with the evidence you uncovered.</p>
-
-      <h3><span>4</span> MAKE THE ARREST</h3>
-      <p>Pick your suspect in the <b>911</b> box to chat with <b>Officer Santos</b>. Lay out your evidence. If it is strong enough, the officer will say so, and you can press <b>Request arrest</b>.</p>
-      <p class="howto-warn">&#9888; One shot only. Arrest the wrong person and the killer walks free. Game over.</p>
-
-      <h3><span>5</span> SCORE</h3>
-      <p>A solved case starts at <b>1000</b> points. Every message you send, every minute that passes and every arrest the police refuse costs you points. Proving all 3 points earns a bonus. Beat the high score!</p>
-
-      <button class="howto-close" id="howto-close" type="button">GOT IT</button>
-    </div>
-  </div>
-</div>
-
-<!-- End of game -->
-<div class="overlay" id="overlay" hidden>
-  <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
-    <div class="overlay-title" id="overlay-title"></div>
-    <p class="overlay-text" id="overlay-text"></p>
-    <div class="overlay-score" id="overlay-score" hidden>
-      <div class="score-total"><span>SCORE</span><b id="score-total"></b></div>
-      <ul class="score-lines" id="score-lines"></ul>
-      <p class="score-best" id="score-best"></p>
-    </div>
-    <div class="overlay-reveal" id="overlay-reveal"></div>
-    <button class="overlay-btn" id="play-again" type="button">Play again</button>
-  </div>
-</div>
-
-<style>
-  /* ---------- added for the Streamlit version: police chat, notes in chats, end-of-game screen ---------- */
-  .avatar.police { background: var(--red); color: #fff; font-size: 16px; }
-  .chat-intro .avatar.police { font-size: 28px; }
-  .chat-win.police-win .chat-head { border-bottom: 4px solid var(--red); }
-  .contacts-title.emergency { margin-top: 16px; }
-  .msg.note {
-    align-self: center; background: none; border: 0; box-shadow: none;
-    color: var(--muted); font-size: 12px; padding: 2px 0;
-  }
-  .arrest-bar { padding: 8px 8px 0; flex-shrink: 0; }
-  .arrest-btn {
-    width: 100%; padding: 9px 8px; background: var(--red); color: #fff; cursor: pointer;
-    border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
-    font: 10px/1.4 "Press Start 2P", monospace;
-  }
-  .arrest-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-  .chat-form input:disabled { opacity: .5; }
-  /* character counter under the message box of each suspect chat (limit comes from app.py) */
-  .chat-form { flex-wrap: wrap; }
-  .char-count {
-    flex: 0 0 100%; order: 3; margin: -2px 4px 3px; text-align: right;
-    font-size: 13px; line-height: 1; color: var(--muted);
-  }
-  /* typing indicator: three dots that hop up and down one after another */
-  .msg.typing { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; }
-  .msg.typing i {
-    display: block; width: 8px; height: 8px; background: var(--muted);
-    animation: typing-hop 1.2s ease-in-out infinite;
-  }
-  .msg.typing i:nth-child(2) { animation-delay: .15s; }
-  .msg.typing i:nth-child(3) { animation-delay: .3s; }
-  @keyframes typing-hop {
-    0%, 55%, 100% { transform: translateY(0); background: var(--muted); }
-    25% { transform: translateY(-6px); background: var(--text); }
-  }
-  @media (prefers-reduced-motion: reduce) { .msg.typing i { animation: none; } }
-  .char-count.warn { color: var(--yellow); }
-  .char-count.max { color: var(--red); font-weight: 700; }
-  /* Streamlit shows this page in a frame with scrolling="no", so the page scrolls inside <body> instead. */
-  html { overflow: hidden; }
-  body { overflow-y: auto; }
-  .overlay {
-    position: fixed; inset: 0; z-index: 100; padding: 16px;
-    background: rgba(0, 0, 0, .78); display: grid; place-items: center;
-  }
-  .overlay[hidden] { display: none; }
-  .overlay-card { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; padding: 24px; background: var(--surface); }
-  .overlay-title { font: 18px/1.5 "Press Start 2P", monospace; color: var(--yellow); margin-bottom: 14px; }
-  .overlay-title.lost { color: var(--red); }
-  .overlay-text { margin: 0 0 14px; font-size: 16px; }
-  .overlay-reveal p { margin: 0 0 10px; color: var(--muted); line-height: 1.5; }
-  /* score card on the win screen */
-  .overlay-score { margin: 0 0 18px; padding: 14px; background: var(--bg); border: 3px solid var(--px); box-shadow: inset 3px 3px 0 rgba(0,0,0,.35); }
-  .overlay-score[hidden] { display: none; }
-  .score-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-  .score-total span { font: 11px "Press Start 2P", monospace; color: var(--muted); }
-  .score-total b { font: 26px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 3px 3px 0 var(--red); }
-  .score-lines { list-style: none; margin: 0 0 12px; padding: 8px 0 0; border-top: 3px solid var(--px); }
-  .score-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; color: var(--muted); font-size: 15px; }
-  .score-lines li b { font-weight: 600; color: var(--red); }
-  .score-lines li.gain b { color: var(--green); }
-  .score-best { margin: 0; font-size: 15px; color: var(--muted); }
-  .score-best.record { font: 11px/1.6 "Press Start 2P", monospace; color: var(--yellow); animation: candle 2.5s infinite; }
-  .overlay-btn {
-    margin-top: 8px; padding: 12px 18px; background: var(--blue); color: #fff; cursor: pointer;
-    border: 3px solid var(--px); box-shadow: 4px 4px 0 var(--px);
-    font: 11px "Press Start 2P", monospace;
-  }
-  /* ---------- start menu: full-bleed art, HTML title above the button ---------- */
-  .start-menu {
-    position: fixed; inset: 0; z-index: 200;
-    background: #0a0708 url("start_screen_bg.jpg") center / cover no-repeat;
-  }
-  .start-menu[hidden] { display: none; }
-  /* fills the screen so the title and buttons use the empty space */
-  .menu-panel {
-    position: absolute; inset: 0; padding: 6vh 16px 9vh;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: clamp(18px, 3.5vh, 40px); text-align: center;
-  }
-  .menu-title {
-    font: 400 clamp(30px, 9vw, 72px)/1.35 "Press Start 2P", monospace;
-    color: var(--yellow); text-shadow: 5px 5px 0 var(--red), 10px 10px 0 #000;
-    margin: 0;
-    animation: candle 4.5s infinite;
-  }
-  @keyframes candle { 0%, 100% { opacity: 1; } 93% { opacity: 1; } 95% { opacity: .72; } 97% { opacity: 1; } 99% { opacity: .85; } }
-  .menu-high { margin: 0; font: 13px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
-  .menu-high[hidden] { display: none; }
-  /* both menu buttons share one look: dark plate, yellow text, red inner ring */
-  .menu-start, .menu-how {
-    width: min(500px, 92%); padding: 22px 30px;
-    background: rgba(16, 12, 10, .88); color: var(--yellow); cursor: pointer;
-    border: 4px solid #000; box-shadow: 6px 6px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
-    font: 16px "Press Start 2P", monospace;
-  }
-  .menu-start { animation: menu-pulse 2.6s ease-in-out infinite; }
-  @keyframes menu-pulse { 0%, 100% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.45); } 50% { box-shadow: 6px 6px 0 rgba(0,0,0,.7), inset 0 0 0 3px rgba(224,32,44,.85); } }
-  .menu-start:hover, .menu-how:hover:not(:disabled) { background: rgba(30, 20, 17, .92); }
-  .menu-start:active, .menu-how:active:not(:disabled) { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); animation: none; }
-  .menu-start:disabled, .menu-how:disabled { opacity: .8; cursor: wait; animation: none; }
-  .menu-how:focus-visible, .howto-close:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
-  .menu-hint {
-    margin: 0; width: min(560px, 100%);
-    font: 12px/1.8 "Press Start 2P", monospace; color: var(--yellow);
-    text-shadow: 2px 2px 0 #000;
-  }
-  .menu-hint[hidden] { display: none; }
-  /* music on/off: bottom-right corner of the start screen */
-  .bgm-toggle {
-    position: absolute; right: 22px; bottom: 22px; z-index: 1;
-    width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer;
-    background: rgba(16, 12, 10, .88); color: var(--yellow);
-    border: 4px solid #000; box-shadow: 5px 5px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
-    font: 22px "Press Start 2P", monospace; line-height: 1;
-  }
-  .bgm-toggle:hover { background: rgba(30, 20, 17, .92); }
-  .bgm-toggle:active { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
-  .bgm-toggle:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
-  /* muted: dimmed note with a strike through it */
-  .bgm-toggle[aria-pressed="true"] { color: var(--muted); box-shadow: 5px 5px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .2); }
-  .bgm-toggle[aria-pressed="true"]::after {
-    content: ""; position: absolute; width: 68%; height: 4px;
-    background: var(--red); transform: rotate(-45deg);
-  }
-  @media (prefers-reduced-motion: reduce) { .menu-title, .menu-start { animation: none; } }
-  /* difficulty picker: START GAME swaps its button for three level plates */
-  .menu-diff { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2vh, 20px); width: 100%; }
-  .menu-diff[hidden] { display: none; }
-  .menu-diff-label { margin: 0; font: 12px "Press Start 2P", monospace; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
-  .menu-diff-row { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 1.5vw, 16px); width: 100%; }
-  .menu-diff-btn {
-    width: min(150px, 30%); min-width: 104px; padding: 16px 8px;
-    background: rgba(16, 12, 10, .88); color: var(--yellow); cursor: pointer;
-    border: 4px solid #000; box-shadow: 5px 5px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(224, 32, 44, .45);
-    font: 12px/1.5 "Press Start 2P", monospace;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-  }
-  .menu-diff-btn b { font-weight: 400; }
-  .menu-diff-btn i { font: 9px/1.4 "Press Start 2P", monospace; font-style: normal; color: rgba(255, 255, 255, .8); }
-  .menu-diff-desc { font: 9px/1.7 "Press Start 2P", monospace; color: rgba(255, 255, 255, .6); }
-  .menu-diff-btn:hover:not(:disabled) { background: rgba(30, 20, 17, .92); }
-  .menu-diff-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 2px 2px 0 rgba(0, 0, 0, .7); }
-  .menu-diff-btn:disabled { opacity: .8; cursor: wait; }
-  .menu-diff-btn.chosen { color: #fff; box-shadow: 5px 5px 0 rgba(0, 0, 0, .7), inset 0 0 0 3px rgba(69, 189, 98, .9); }
-  .menu-back {
-    padding: 9px 20px; background: rgba(16, 12, 10, .88); color: var(--muted); cursor: pointer;
-    border: 3px solid #000; box-shadow: 4px 4px 0 rgba(0, 0, 0, .7);
-    font: 9px "Press Start 2P", monospace;
-  }
-  .menu-back:hover:not(:disabled) { color: var(--yellow); }
-  .menu-back:disabled { opacity: .8; cursor: wait; }
-  .menu-diff-btn:focus-visible, .menu-back:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
-  /* portrait feed art (news.png): keep the anchor's face inside the 16:10 crop */
-  img.post-photo.tall { object-position: center 15%; }
-  /* ---------- how to play popup ---------- */
-  .menu-actions { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.5vh, 26px); width: 100%; }
-  .howto {
-    position: fixed; inset: 0; z-index: 300; padding: 16px; overflow-y: auto;
-    background: rgba(0, 0, 0, .82); display: grid; place-items: center;
-  }
-  .howto[hidden] { display: none; }
-  .howto-card {
-    width: min(600px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
-    background: var(--surface); border: 4px solid var(--px);
-    box-shadow: 10px 10px 0 rgba(0, 0, 0, .65);
-  }
-  .howto-tape {
-    position: sticky; top: 0; z-index: 1; padding: 10px; text-align: center;
-    background: repeating-linear-gradient(-45deg, var(--yellow) 0 16px, #111 16px 32px);
-    border-bottom: 4px solid var(--px);
-  }
-  .howto-tape b {
-    display: inline-block; background: #000; color: var(--yellow);
-    font: 10px "Press Start 2P", monospace; padding: 7px 10px; border: 2px solid var(--yellow);
-  }
-  .howto-body { padding: 22px 28px 28px; }
-  .howto-title {
-    font: 400 20px/1.5 "Press Start 2P", monospace; color: var(--yellow);
-    text-shadow: 3px 3px 0 var(--red); margin: 0 0 18px; text-align: center;
-  }
-  .howto-body h3 {
-    display: flex; align-items: center; gap: 10px; margin: 20px 0 8px;
-    font: 11px/1.5 "Press Start 2P", monospace; color: var(--text);
-  }
-  .howto-body h3 span {
-    display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none;
-    background: var(--red); color: #fff; border: 2px solid var(--px); font-size: 10px;
-  }
-  .howto-body p { margin: 0 0 8px; font-size: 16px; line-height: 1.55; color: var(--muted); }
-  .howto-body p b { color: var(--text); }
-  .howto-evidence { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
-  .howto-evidence li {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 12px;
-    background: var(--bg); border: 3px solid var(--px); border-left: 6px solid var(--yellow);
-    box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .35); font-size: 15px; color: var(--muted);
-  }
-  .howto-evidence li b { font: 10px "Press Start 2P", monospace; color: var(--yellow); }
-  .howto-evidence li i { font-style: normal; }
-  .howto-body p.howto-key { color: var(--text); }
-  .howto-body p.howto-warn {
-    margin-top: 10px; padding: 10px 12px; color: var(--red); font-weight: 600;
-    background: var(--bg); border: 3px solid var(--px); border-left: 6px solid var(--red);
-  }
-  .howto-close {
-    display: block; margin: 24px auto 0; padding: 14px 24px; background: var(--red); color: #fff; cursor: pointer;
-    border: 4px solid var(--px); box-shadow: 5px 5px 0 var(--px);
-    font: 12px "Press Start 2P", monospace;
-  }
-  .howto-close:hover { background: #ff6b85; }
-  .howto-close:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--px); }
-  @media (max-width: 520px) { .howto-body { padding: 18px 16px 22px; } }
-</style>
-
-<script>
-  // =====================================================================
-  // KirkBook, running inside Streamlit (see app.py).
-  // Python owns the game: who the killer is, the case, every prompt and the API key.
-  // This page draws the state Python sends and reports what the player does.
-  // =====================================================================
-
-  // ---------- Streamlit custom-component protocol (plain JS, no build step) ----------
-  const ST = {
-    send(type, data) { window.parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, data), '*'); },
-    ready() { ST.send('streamlit:componentReady', { apiVersion: 1 }); },
-    setValue(value) { ST.send('streamlit:setComponentValue', { value, dataType: 'json' }); },
-    setHeight(height) { ST.send('streamlit:setFrameHeight', { height }); },
-  };
-  // Fill the browser window: the page runs in a frame Streamlit sizes from here.
-  function fitFrame() {
-    let h = 900;
-    try { h = window.parent.innerHeight || h; } catch (e) {}
-    ST.setHeight(h);
-  }
-
-  // ---------- player actions go to Python one at a time, in order ----------
-  const queue = [];      // waiting to be sent
-  let inflight = null;   // sent; Python is still working on it
-  let inflightSince = 0;
-  const sentAt = {};     // chat key -> when the player last sent something there (for the typing delay)
-  function emit(type, data) {
-    if (data && data.chat) sentAt[data.chat] = Date.now();
-    queue.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), type }, data));
-    pump();
-    refreshChats();
-  }
-  function pump() {
-    if (inflight || !queue.length) return;
-    inflight = queue.shift();
-    inflightSince = Date.now();
-    ST.setValue(inflight);
-  }
-  function waiting(key) { return [inflight, ...queue].filter(ev => ev && ev.chat === key); }
-  // If Python never answers (for example the server restarted), stop waiting.
-  setInterval(() => {
-    if (inflight && Date.now() - inflightSince > 90000) {
-      inflight = null;
-      showToast('That took too long. Try again.');
-      if (!document.getElementById('start-menu').hidden) setStartBusy(false);
-      refreshChats();
-      pump();
-    }
-  }, 5000);
-
-  // ---------- state from Python ----------
-  let S = null;       // what Python last sent: cast, posts, chats, police, outcome
-  let gameId = null;
-  let lastDiff = 'chismosa';  // the level picked on the start screen; replay reuses it
-  window.addEventListener('message', e => {
-    const d = e.data;
-    if (!d || d.type !== 'streamlit:render' || !d.args || !d.args.state) return;
-    const state = d.args.state;
-    if (inflight && state.handled === inflight.id) inflight = null;
-    apply(state);
-    pump();
-  });
-
-  function apply(state) {
-    const fresh = state.game_id !== gameId;
-    S = state;
-    document.getElementById('start-menu').hidden = state.started !== false;
-    const high = document.getElementById('menu-high');
-    high.hidden = state.high_score == null;
-    high.textContent = 'HIGH SCORE: ' + state.high_score;
-    if (state.started === false) {
-      // Back at the menu: START is up, not the difficulty row — unless a case is being written.
-      if (!document.getElementById('start-btn').disabled) showPicker(false);
-      return;  // menu only: the game world isn't drawn yet
-    }
-    fadeBgm();
-    if (fresh) {
-      gameId = state.game_id;
-      queue.length = 0;
-      victimSent.length = 0;
-      [...openChats.keys()].forEach(closeChat);
-      document.getElementById('report-status').textContent = '';
-      setStartBusy(false);
-      renderFeed();
-      renderReport();
-      initNotes();
-      fitFrame();
-    }
-    renderContacts();
-    refreshChats();
-    renderOutcome();
-  }
-
-  // ---------- helpers ----------
-  const POLICE = '__police__';
-  function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
-  function student(name) { return S.cast.find(c => c.name === name); }
-  function pic(name) {
-    const s = student(name);
-    if (s) return 'url(avatars/avatar-' + String(s.avatar).padStart(2, '0') + '.svg) center/cover';
-    if (name === S.victim) return '#000';
-    return '#8f1d1d';
-  }
-  function initial(name) {
-    if (student(name)) return '';
-    if (name === S.victim) return '\u{1F56F}\u{FE0F}';
-    return esc(String(name)[0]);
-  }
-  function label(key) { return key === POLICE ? S.police.name : key; }
-  function avatarHtml(key, size) {
-    if (key === POLICE) return `<div class="avatar ${size} police">&#128659;</div>`;
-    return `<div class="avatar ${size}" style="background:${pic(key)}">${initial(key)}</div>`;
-  }
-
-  // ---------- feed ----------
-  const LIKE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 22H4V10h3M7 10l4-8a2.5 2.5 0 012.5 3L13 9h6.5a2 2 0 012 2.4l-1.5 7A2 2 0 0118 20H7"/></svg>';
-  const COMMENT_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1121 12z"/></svg>';
-  const SHARE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8h16v-8M12 3v13M7 8l5-5 5 5"/></svg>';
-
-  // 4821 -> 4.8K, like the real thing
-  function count(n) { return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n); }
-
-  function renderFeed() {
-    const feed = document.getElementById('feed');
-    feed.querySelectorAll('article.post').forEach(el => el.remove());
-    S.posts.forEach(p => {
-      const el = document.createElement('article');
-      el.className = 'card post';
-      el.innerHTML = `
-        <div class="post-head">
-          <div class="avatar sm" style="background:${pic(p.author)}">${initial(p.author)}</div>
-          <div class="post-meta">
-            <div class="post-name">${esc(p.author)}${p.verified ? ' <span class="verified">&#10003;</span>' : ''}</div>
-            <div class="post-sub">${esc(p.time)} &middot; Public</div>
+  <!-- Start menu: nothing is dealt until the player picks a difficulty -->
+  <div class="start-menu" id="start-menu">
+    <div class="menu-panel">
+      <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
+      <p class="menu-high" id="menu-high" hidden></p>
+      <div class="menu-actions">
+        <button class="menu-start" id="start-btn" type="button">START GAME</button>
+        <div class="menu-diff" id="menu-diff" hidden>
+          <p class="menu-diff-label">PICK YOUR DIFFICULTY</p>
+          <div class="menu-diff-row">
+            <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
           </div>
-          <button class="post-more" aria-label="More options">&#8943;</button>
-          <button class="post-close" aria-label="Hide post">&#10005;</button>
+          <button class="menu-back" id="back-btn" type="button">BACK</button>
         </div>
-        <p class="post-text">${esc(p.text)}</p>
-        ${p.img ? `<img class="post-photo${p.tall ? ' tall' : ''}" src="${esc(p.img)}" alt="${esc(p.alt)}" width="640" height="400" loading="lazy">` : ''}
-        <div class="post-stats">
-          <div class="reactions"><span class="react-dots"></span><span class="n">${count(p.likes)}</span></div>
-          <div class="right"><span>${count(p.comments)} comments</span>${p.shares ? `<span>${count(p.shares)} shares</span>` : ''}</div>
-        </div>
-        <div class="post-actions">
-          <button class="act like">${LIKE_SVG} Like</button>
-          <button class="act">${COMMENT_SVG} Comment</button>
-          <button class="act share">${SHARE_SVG} Share</button>
-        </div>`;
-      el.querySelector('.like').onclick = e => {
-        const on = e.currentTarget.classList.toggle('liked');
-        el.querySelector('.n').textContent = count(p.likes + (on ? 1 : 0));
-      };
-      el.querySelector('.share').onclick = () => showToast('Post shared!');
-      el.querySelector('.post-close').onclick = () => { el.remove(); showToast('Post hidden from your feed'); };
-      feed.appendChild(el);
-    });
-  }
-
-  // ---------- persons of interest ----------
-  function contactLink(key, extraClass, online) {
-    const a = document.createElement('a');
-    a.href = '#';
-    a.className = 'contact' + extraClass;
-    a.innerHTML = `${avatarHtml(key, 'xs')}${esc(label(key))}<span class="dot${online ? '' : ' off'}"></span>`;
-    a.addEventListener('click', e => { e.preventDefault(); openChat(key); });
-    return a;
-  }
-  function renderContacts() {
-    const list = document.getElementById('contacts');
-    list.innerHTML = '';
-    list.appendChild(contactLink(S.victim, ' victim', false));
-    S.cast.forEach(c => list.appendChild(contactLink(c.name, '', true)));
-    if (S.police.accused) {
-      const t = document.createElement('div');
-      t.className = 'contacts-title emergency';
-      t.innerHTML = '<span>Emergency</span>';
-      list.appendChild(t);
-      list.appendChild(contactLink(POLICE, '', true));
-    }
-  }
-
-  // ---------- 911: reporting someone opens the police chat ----------
-  function renderReport() {
-    const who = document.getElementById('report-who');
-    who.innerHTML = '<option value="">Select a person...</option>' +
-      S.cast.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
-  }
-  document.getElementById('report-form').addEventListener('submit', e => {
-    e.preventDefault();
-    const who = document.getElementById('report-who');
-    if (!S || S.outcome || !who.value) return;
-    emit('report', { accused: who.value, chat: POLICE });
-    document.getElementById('report-status').textContent =
-      '911: Report filed on ' + who.value + '. Officer Santos will message you.';
-    showToast('Report sent to 911');
-    who.value = '';
-    openChat(POLICE);
-  });
-
-  // ---------- chat windows ----------
-  const MAX_CHATS = 3;
-  const dock = document.getElementById('chat-dock');
-  const openChats = new Map();   // key -> { win, body, input, status, sig }
-  const victimSent = [];         // messages to Ana never reach anyone
-
-  function historyOf(key) {
-    if (key === POLICE) return S.police.messages;
-    if (key === S.victim) return S.victim_chat.concat(victimSent);
-    return S.chats[key] || [];
-  }
-
-  function openChat(key) {
-    if (!S) return;
-    const isPolice = key === POLICE;
-    if (!isPolice && key !== S.victim && !S.chats[key]) return;
-    const isSuspect = !isPolice && key !== S.victim;   // only suspect messages are capped: each one is a chatbot call
-    const limit = S.chat_limit || 100;                 // the real cap is set in app.py and sent with the state
-    if (!isPolice) selectNote(key);
-    if (openChats.has(key)) {
-      const c = openChats.get(key);
-      c.win.classList.remove('min');
-      c.input.focus();
-      return;
-    }
-    if (openChats.size >= MAX_CHATS) closeChat(openChats.keys().next().value);
-
-    const win = document.createElement('section');
-    win.className = 'chat-win' + (isPolice ? ' police-win' : '');
-    win.innerHTML = `
-      <div class="chat-head">
-        ${avatarHtml(key, 'sm')}
-        <div class="who"><b>${esc(label(key))}</b><small></small></div>
-        <button class="min-btn" aria-label="Minimize chat" title="Minimize">&#8211;</button>
-        <button class="close-btn" aria-label="Close chat" title="Close">&#10005;</button>
+        <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto">HOW TO PLAY</button>
       </div>
-      <div class="chat-body"></div>
-      ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn">&#128680; Request arrest</button></div>' : ''}
-      <form class="chat-form">
-        <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="${isSuspect ? limit : 1000}">
-        <button type="submit" aria-label="Send" title="Send">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg>
-        </button>
-        ${isSuspect ? `<div class="char-count" aria-hidden="true">0 / ${limit}</div>` : ''}
-      </form>`;
-    const c = { win, body: win.querySelector('.chat-body'), input: win.querySelector('input'),
-                status: win.querySelector('.who small'), sig: '', count: win.querySelector('.char-count') };
-    c.updateCount = () => {
-      if (!c.count) return;
-      const n = c.input.value.length;
-      c.count.textContent = n + ' / ' + limit;
-      c.count.classList.toggle('warn', n >= limit * 0.8 && n < limit);
-      c.count.classList.toggle('max', n >= limit);
-    };
-    c.input.addEventListener('input', c.updateCount);
-    win.querySelector('.chat-head').onclick = () => win.classList.toggle('min');
-    win.querySelector('.close-btn').onclick = e => { e.stopPropagation(); closeChat(key); };
-    win.querySelector('.chat-form').onsubmit = e => {
-      e.preventDefault();
-      const text = c.input.value.trim();
-      if (!text || !S || S.outcome) return;
-      if ((isSuspect || isPolice) && c.busy) return;   // wait for the reply before sending the next message
-      c.input.value = '';
-      c.updateCount();
-      if (key === S.victim) {
-        victimSent.push(['jake', text], ['system', 'Not delivered']);
-        refreshChat(key);
-      } else if (isPolice) {
-        emit('police', { chat: POLICE, text });
-      } else {
-        emit('chat', { chat: key, to: key, text });
-      }
-    };
-    if (isPolice) {
-      win.querySelector('.arrest-btn').onclick = e => {
-        e.stopPropagation();
-        if (!S.police.accused || S.outcome) return;
-        if (!confirm('Request the arrest of ' + S.police.accused + '?\n\nIf it is the wrong person, the real killer walks free and the game is over.')) return;
-        emit('arrest', { chat: POLICE });
-      };
-    }
-    dock.appendChild(win);
-    openChats.set(key, c);
-    refreshChat(key);
-    c.input.focus();
-  }
+      <p class="menu-hint" id="start-hint" hidden></p>
+    </div>
+    <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Music on/off">&#9835;</button>
+  </div>
+  <audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
 
-  function closeChat(key) {
-    const c = openChats.get(key);
-    if (c) { clearTimeout(c.holdTimer); c.win.remove(); openChats.delete(key); }
-  }
+  <!-- How to play modal -->
+  <div class="howto" id="howto" hidden>
+    <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="howto-tape"><b>CASE FILE &mdash; RULES</b></div>
+      <div class="howto-body">
+        <h2 class="howto-title" id="howto-title">HOW TO PLAY</h2>
 
-  // ---------- simulated typing: a suspect's (or the officer's) reply stays behind the ••• bubble for a moment ----------
-  // Counted from the moment Jake pressed send, so a slow model call isn't delayed any further.
-  function replyDelay(text) { return Math.min(3000, 800 + String(text).length * 25 + Math.random() * 500); }
+        <h3><span>1</span> THE CASE</h3>
+        <p>You are <b>Jake</b>, Ana Reyes&rsquo;s friend. Ana is dead, and one of her five classmates did it. Each game deals a brand new case, randomized personalities, and a new killer.</p>
 
-  function refreshChats() { for (const key of openChats.keys()) refreshChat(key); }
+        <h3><span>2</span> QUESTION THE SUSPECTS</h3>
+        <p>Open up to <b>5 chats at once</b> from <b>Persons of interest</b> and start asking. They are all AI, so ask anything you like, but the killer will dodge and lie. Everyone else knows pieces of the truth (clues, timeline, or alibi checks). Suspect messages are capped at 100 characters. Check the KirkBook feed, use the <b>Notepad</b>, or tap <b>Case hints</b> if stuck.</p>
 
-  function refreshChat(key) {
-    const c = openChats.get(key);
-    if (!c || !S) return;
-    const isPolice = key === POLICE;
-    const pending = waiting(key);
-    let hist = historyOf(key);
-    let held = false;   // a reply has arrived but is still "being typed"
-    if (key !== S.victim) {
-      if (c.revealed === undefined || c.revealed > hist.length) c.revealed = hist.length;  // what was already on screen
-      const i = hist.findIndex((m, n) => n >= c.revealed && m[0] !== 'jake');
-      if (i >= 0 && hist[i][0] === 'them') {
-        if (!c.hold || c.hold.at !== i) c.hold = { at: i, readyAt: (sentAt[key] || Date.now()) + replyDelay(hist[i][1]) };
-        const wait = c.hold.readyAt - Date.now();
-        if (wait > 0) {
-          hist = hist.slice(0, i);   // show Jake's message, hold back the reply
-          held = true;
-          clearTimeout(c.holdTimer);
-          c.holdTimer = setTimeout(() => refreshChat(key), wait + 20);
-        } else {
-          c.revealed = hist.length;
-        }
-      } else if (i >= 0) {
-        c.revealed = hist.length;    // errors ("Message not delivered") show right away
-      }
-    }
-    const msgs = hist.concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
-    const typing = pending.length > 0 || held;
-    c.busy = typing;
-    const over = !!S.outcome;
+        <h3><span>3</span> FIND THE EVIDENCE</h3>
+        <p>There are three things to prove:</p>
+        <ul class="howto-evidence">
+          <li><b>MOTIVE</b> <i>Why was Ana killed?</i></li>
+          <li><b>METHOD</b> <i>How was she killed?</i></li>
+          <li><b>TIME</b> <i>When did it happen?</i></li>
+        </ul>
+        <p class="howto-key">You need <b>2 out of 3</b> to get an arrest. A lucky guess is not proof: back it up with the evidence you uncovered.</p>
 
-    c.status.textContent = isPolice ? (S.police.accused ? 'Reporting ' + S.police.accused : 'Connecting...')
-      : key === S.victim ? 'Offline' : 'Active now';
-    c.status.className = key === S.victim ? '' : 'on';
-    c.input.disabled = over;
-    c.input.placeholder = over ? 'Case closed' : 'Aa';
-    const arrest = c.win.querySelector('.arrest-btn');
-    if (arrest) arrest.disabled = over || typing || !S.police.accused;
+        <h3><span>4</span> MAKE THE ARREST</h3>
+        <p>Pick your suspect in the <b>911</b> box to chat with <b>Officer Santos</b>. Lay out your evidence. If it is strong enough, the officer will say so, and you can press <b>Request arrest</b>.</p>
+        <p class="howto-warn">&#9888; One shot only. Arrest the wrong person and the killer walks free. Game over.</p>
 
-    const sig = JSON.stringify([gameId, msgs.length, msgs[msgs.length - 1], typing]);
-    if (sig === c.sig) return;
-    c.sig = sig;
-    c.body.innerHTML = `<div class="chat-intro">${avatarHtml(key, '')}<b>${esc(label(key))}</b>${isPolice ? 'Emergency line' : "You're friends on KirkBook"}</div>`;
-    msgs.forEach(([who, text]) => addMsg(c.body, who, text));
-    if (typing) addMsg(c.body, 'typing', '•••');
-    c.body.scrollTop = c.body.scrollHeight;
-  }
+        <h3><span>5</span> SCORE</h3>
+        <p>A solved case starts at <b>1000</b> points. Every message you send, hint you use, minute that passes, and refused arrest costs points. Proving all 3 points earns a bonus. Beat the high score!</p>
 
-  function addMsg(body, who, text) {
-    const m = document.createElement('div');
-    m.className = 'msg ' + ({ jake: 'me', system: 'note', typing: 'them typing' }[who] || 'them');
-    if (who === 'typing') {
-      m.setAttribute('role', 'img');
-      m.setAttribute('aria-label', 'typing');
-      m.innerHTML = '<i></i><i></i><i></i>';
-    } else {
-      m.textContent = text;
-    }
-    body.appendChild(m);
-  }
+        <button class="howto-close" id="howto-close" type="button">GOT IT</button>
+      </div>
+    </div>
+  </div>
 
-  // ---------- notepad (one note per person, saved in this browser for this game only) ----------
-  const NOTES_PREFIX = 'kirkbook-notes-';
-  let notes = {};
-  let noteWho = null;
-  const noteTabs = {};
-  function storage(fn) { try { return fn(window.localStorage); } catch (e) { return undefined; } }
+  <!-- End-of-game modal -->
+  <div class="overlay" id="overlay" hidden>
+    <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+      <div class="overlay-title" id="overlay-title"></div>
+      <p class="overlay-text" id="overlay-text"></p>
+      <div class="overlay-score" id="overlay-score" hidden>
+        <div class="score-total"><span>SCORE</span><b id="score-total"></b></div>
+        <ul class="score-lines" id="score-lines"></ul>
+        <p class="score-best" id="score-best"></p>
+      </div>
+      <div class="overlay-reveal" id="overlay-reveal"></div>
+      <button class="overlay-btn" id="play-again" type="button">Play again</button>
+    </div>
+  </div>
 
-  function initNotes() {
-    notes = storage(ls => JSON.parse(ls.getItem(NOTES_PREFIX + gameId))) || {};
-    // Notes from earlier games belong to a different case.
-    storage(ls => Object.keys(ls).filter(k => k.startsWith(NOTES_PREFIX) && k !== NOTES_PREFIX + gameId)
-      .forEach(k => ls.removeItem(k)));
-    const tabs = document.getElementById('note-tabs');
-    tabs.innerHTML = '';
-    Object.keys(noteTabs).forEach(k => delete noteTabs[k]);
-    [S.victim, ...S.cast.map(c => c.name)].forEach(name => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'note-tab';
-      b.title = name;
-      b.setAttribute('aria-label', 'Notes on ' + name);
-      b.style.background = pic(name);
-      b.innerHTML = initial(name);
-      b.classList.toggle('has', !!(notes[name] || '').trim());
-      b.onclick = () => { selectNote(name); document.getElementById('note-text').focus(); };
-      tabs.appendChild(b);
-      noteTabs[name] = b;
-    });
-    selectNote(S.victim);
-  }
-
-  function selectNote(name) {
-    if (!noteTabs[name]) return;
-    noteWho = name;
-    Object.entries(noteTabs).forEach(([n, tab]) => {
-      tab.classList.toggle('active', n === name);
-      tab.setAttribute('aria-pressed', n === name);
-    });
-    document.getElementById('note-name').textContent = 'Notes on ' + name;
-    document.getElementById('note-text').value = notes[name] || '';
-    document.getElementById('note-saved').textContent = '';
-  }
-
-  document.getElementById('note-text').addEventListener('input', e => {
-    if (!noteWho) return;
-    notes[noteWho] = e.target.value;
-    noteTabs[noteWho].classList.toggle('has', !!e.target.value.trim());
-    const ok = storage(ls => { ls.setItem(NOTES_PREFIX + gameId, JSON.stringify(notes)); return true; });
-    document.getElementById('note-saved').textContent = ok ? 'Saved' : 'Could not save (notes will be lost on refresh)';
-  });
-
-  // ---------- end of game ----------
-  function renderOutcome() {
-    const o = S.outcome;
-    const overlay = document.getElementById('overlay');
-    if (!o) { overlay.hidden = true; return; }
-    const won = o.result === 'solved';
-    const title = document.getElementById('overlay-title');
-    title.textContent = won ? 'CASE CLOSED' : 'WRONG ARREST';
-    title.classList.toggle('lost', !won);
-    document.getElementById('overlay-text').textContent = won
-      ? o.accused + ' has been arrested for the murder of ' + S.victim + '.'
-      : o.accused + " didn't do it. The killer was " + o.culprit + ', and they walk free.';
-    document.getElementById('overlay-reveal').innerHTML = o.reveal.map(p => `<p>${esc(p)}</p>`).join('');
-
-    // Only a solved case has a score. Python worked it out; the page just shows it.
-    const card = document.getElementById('overlay-score');
-    card.hidden = !(won && o.score);
-    if (!card.hidden) {
-      document.getElementById('score-total').textContent = o.score.total;
-      document.getElementById('score-lines').innerHTML = o.score.lines.map(([label, pts]) =>
-        `<li class="${pts > 0 ? 'gain' : ''}"><span>${esc(label)}</span><b>${pts > 0 ? '+' : '−'}${Math.abs(pts)}</b></li>`).join('');
-      const best = document.getElementById('score-best');
-      best.className = 'score-best' + (o.new_record ? ' record' : '');
-      best.textContent = o.new_record
-        ? (o.best_before == null ? 'NEW HIGH SCORE! The first one on the board.' : 'NEW HIGH SCORE! The old one was ' + o.best_before + '.')
-        : o.score.total === o.best_before ? 'You tied the high score of ' + o.best_before + '.'
-        : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
-    }
-    overlay.hidden = false;
-  }
-  document.getElementById('play-again').onclick = () => emit('new_game', { difficulty: lastDiff });
-
-  // ---------- navbar and buttons ----------
-  document.getElementById('new-game').onclick = () => {
-    if (!S) return;
-    if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
-    emit('new_game', { difficulty: lastDiff });
-  };
-  const openFirst = () => { if (S) openChat(S.cast[0].name); };
-  document.getElementById('chat-fab').onclick = openFirst;
-  document.querySelector('.icon-btn[title="Messenger"]').onclick = openFirst;
-
-  let toastTimer;
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
-  }
-
-  // ---------- start menu: no game is dealt, and no API is spent, until a level is picked ----------
-  function setStartBusy(busy) {
-    const b = document.getElementById('start-btn');
-    b.disabled = busy;
-    document.getElementById('how-btn').disabled = busy;   // can't open the rules while the case is being written
-    document.querySelectorAll('.menu-diff-btn, .menu-back').forEach(x => { x.disabled = busy; });
-    b.textContent = busy ? 'WRITING THE CASE...' : 'START GAME';
-    const hint = document.getElementById('start-hint');
-    hint.textContent = busy ? 'The game master is writing your story...' : '';
-    hint.hidden = !busy;
-  }
-  // START GAME swaps itself for the three difficulty plates; BACK brings it back.
-  const diffBox = document.getElementById('menu-diff');
-  function showPicker(show) {
-    document.getElementById('start-btn').hidden = show;
-    document.getElementById('how-btn').hidden = show;  // the rules button would crowd the level plates
-    diffBox.hidden = !show;
-    if (!show) document.querySelectorAll('.menu-diff-btn.chosen').forEach(x => x.classList.remove('chosen'));
-  }
-  document.getElementById('start-btn').addEventListener('click', () => {
-    const b = document.getElementById('start-btn');
-    if (b.disabled || inflight || queue.length) return;
-    showPicker(true);
-  });
-  document.getElementById('back-btn').addEventListener('click', () => showPicker(false));
-  document.querySelectorAll('.menu-diff-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (btn.disabled || inflight || queue.length) return;
-      lastDiff = btn.dataset.diff;
-      btn.classList.add('chosen');
-      setStartBusy(true);
-      emit('new_game', { difficulty: lastDiff });
-    });
-  });
-
-  // ---------- menu music ----------
-  // Browsers block autoplay, so try on load and again on the first pointer press;
-  // the music fades out once the game world replaces the menu.
-  const bgm = document.getElementById('bgm');
-  bgm.volume = 0.55;
-  let bgmFading = false;
-  let bgmMuted = false;
-  function playBgm() {
-    if (bgmFading || bgmMuted || !bgm.paused) return;
-    if (document.getElementById('start-menu').hidden) return;
-    bgm.play().catch(() => {});  // blocked until the player interacts; the pointerdown below retries
-  }
-  function fadeBgm() {
-    if (bgm.paused || bgmFading) return;
-    bgmFading = true;
-    const t = setInterval(() => {
-      bgm.volume = Math.max(0, bgm.volume - 0.06);
-      if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; clearInterval(t); }
-    }, 60);
-  }
-  document.addEventListener('pointerdown', playBgm);
-  playBgm();
-
-  // ---------- music toggle: bottom-right note button on the start screen ----------
-  const bgmBtn = document.getElementById('bgm-toggle');
-  bgmBtn.addEventListener('click', () => {
-    bgmMuted = !bgmMuted;
-    bgmBtn.setAttribute('aria-pressed', String(bgmMuted));
-    bgmBtn.setAttribute('aria-label', bgmMuted ? 'Turn music on' : 'Turn music off');
-    if (bgmMuted) {
-      bgm.pause();
-    } else if (!document.getElementById('start-menu').hidden && !bgmFading) {
-      bgm.volume = 0.55;
-      bgm.play().catch(() => {});
-    }
-  });
-
-  // ---------- how to play popup ----------
-  (() => {
-    const pop = document.getElementById('howto');
-    const openBtn = document.getElementById('how-btn');
-    const closeBtn = document.getElementById('howto-close');
-    const open = () => { pop.hidden = false; closeBtn.focus({ preventScroll: true }); pop.scrollTop = 0; pop.querySelector('.howto-card').scrollTop = 0; };
-    const close = () => { pop.hidden = true; openBtn.focus(); };
-    openBtn.onclick = open;
-    closeBtn.onclick = close;
-    pop.addEventListener('click', e => { if (e.target === pop) close(); });   // click outside the card
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) close(); });
-  })();
-
-  // ---------- start ----------
-  ST.ready();
-  fitFrame();
-  try { window.parent.addEventListener('resize', fitFrame); } catch (e) {}
-</script>
+  <script src="app.js" defer></script>
 </body>
 </html>
