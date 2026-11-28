@@ -308,14 +308,15 @@
     overflow-wrap: anywhere;
   }
   .msg.them { align-self: flex-start; background: var(--surface-2); }
-  .msg.me { align-self: flex-end; background: var(--blue); color: #fff; }
+  .msg.me { align-self: flex-end; background: var(--blue); color: #fff; white-space: pre-wrap; }
   .msg.typing { color: var(--muted); letter-spacing: 2px; }
-  .chat-form { display: flex; align-items: center; gap: 6px; padding: 8px; flex-shrink: 0; }
-  .chat-form input {
-    flex: 1; min-width: 0; height: 36px; border-radius: 18px; border: 0; outline: 0;
-    background: var(--surface-2); color: var(--text); padding: 0 12px; font: inherit;
+  .chat-form { display: flex; align-items: flex-end; gap: 6px; padding: 8px; flex-shrink: 0; }
+  .chat-form textarea {
+    flex: 1; min-width: 0; min-height: 36px; max-height: min(108px, 30vh);
+    border-radius: 18px; border: 0; outline: 0; resize: none; field-sizing: content;
+    background: var(--surface-2); color: var(--text); padding: 5px 12px; font: inherit; line-height: 1.25;
   }
-  .chat-form input::placeholder { color: var(--muted); }
+  .chat-form textarea::placeholder { color: var(--muted); }
   .chat-form button {
     width: 36px; height: 36px; border-radius: 50%; color: var(--blue); display: grid; place-items: center;
     flex-shrink: 0;
@@ -381,7 +382,7 @@
     border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
     padding: 4px 0 0 3px;
   }
-  .search, .composer-input, .comment-box, .chat-form input {
+  .search, .composer-input, .comment-box, .chat-form textarea {
     border: 3px solid var(--px);
     box-shadow: inset 3px 3px 0 rgba(0,0,0,.35);
   }
@@ -950,7 +951,7 @@
     font: 10px/1.4 "Press Start 2P", monospace;
   }
   .arrest-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
-  .chat-form input:disabled { opacity: .5; }
+  .chat-form textarea:disabled { opacity: .5; }
   /* character counter under the message box of each suspect chat (limit comes from app.py) */
   .chat-form { flex-wrap: wrap; }
   .char-count {
@@ -1620,13 +1621,14 @@
       <div class="chat-body"></div>
       ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn" data-button-sound>&#128680; Request arrest</button></div>' : ''}
       <form class="chat-form">
-        <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="${isSuspect ? limit : 1000}">
+        <textarea rows="2" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" enterkeyhint="send" maxlength="${isSuspect ? limit : 1000}"></textarea>
         <button type="submit" aria-label="Send" title="Send">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg>
         </button>
         ${isSuspect ? `<div class="char-count" aria-hidden="true">0 / ${limit}</div>` : ''}
       </form>`;
-    const c = { win, body: win.querySelector('.chat-body'), input: win.querySelector('input'),
+    const form = win.querySelector('.chat-form');
+    const c = { win, body: win.querySelector('.chat-body'), input: form.querySelector('textarea'),
                 status: win.querySelector('.who small'), sig: '', count: win.querySelector('.char-count') };
     c.updateCount = () => {
       if (!c.count) return;
@@ -1636,6 +1638,11 @@
       c.count.classList.toggle('max', n >= limit);
     };
     c.input.addEventListener('input', c.updateCount);
+    c.input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      form.requestSubmit();
+    });
     const activateChat = () => {
       if (!win.classList.contains('min')) selectChat(win);
     };
@@ -1650,7 +1657,7 @@
       closeChat(key);
       playSound('button-tap');
     };
-    win.querySelector('.chat-form').onsubmit = e => {
+    form.onsubmit = e => {
       e.preventDefault();
       const text = c.input.value.trim();
       if (!text || !S || S.outcome) return;
