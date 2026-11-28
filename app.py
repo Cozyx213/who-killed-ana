@@ -147,9 +147,8 @@ def handle(event):
     if kind == "scores":
         return  # the next render rereads the shared scoreboard
     if kind == "main_menu":
-        if st.session_state.get("outcome"):
-            st.session_state.game = None
-            st.session_state.outcome = None
+        st.session_state.game = None
+        st.session_state.outcome = None
         return
     if not st.session_state.game:  # start menu is up: only the Start button matters
         return

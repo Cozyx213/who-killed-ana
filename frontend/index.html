@@ -648,27 +648,32 @@
     .notepad { margin: 22px 0 0; }
     #note-text { min-height: 120px; }
   }
-  /* ---------- NEW GAME BUTTON + PICTURE AVATARS ---------- */
+  /* ---------- GAME CONTROLS + PICTURE AVATARS ---------- */
   .newgame {
     height: 40px; padding: 0 12px; margin-right: 4px; background: var(--yellow); color: #000;
     font: 10px "Press Start 2P", monospace; text-transform: uppercase; white-space: nowrap;
     border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
   }
-  .newgame:hover { background: #ffd95a; }
+  .newgame:hover:not(:disabled) { background: #ffd95a; }
   .newgame:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
   .newgame:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .quit-game { margin-right: 0; background: var(--red); color: #fff; }
+  .quit-game:hover:not(:disabled) { background: var(--blue); }
+  .quit-game:disabled { opacity: .55; cursor: wait; }
   .audio-toggle { color: var(--yellow); font-size: 20px; }
   .audio-toggle[aria-pressed="true"] { color: var(--muted); }
   .avatar, .note-tab { image-rendering: pixelated; }
   @media (max-width: 520px) {
     .newgame { padding: 0 8px; font-size: 8px; }
+    .quit-game span { display: none; }
     .nav-right { gap: 4px; }
     .nav-right .icon-btn, .nav-right .avatar { width: 32px; height: 34px; }
     .nav-right .icon-btn svg { width: 16px; height: 16px; }
   }
-  @media (max-width: 360px) {
+  @media (max-width: 390px) {
     .navbar { padding-inline: 8px; }
-    .nav-right { gap: 3px; }
+    .newgame { margin-right: 0; padding-inline: 4px; font-size: 7px; }
+    .nav-right { gap: 2px; }
     .nav-right .icon-btn, .nav-right .avatar { width: 27px; }
   }
   /* online = bright green */
@@ -700,12 +705,10 @@
 
   <div class="nav-right">
     <button class="newgame" id="new-game" data-menu-sound title="Deal five new classmates and a new case">New game</button>
+    <button class="newgame quit-game" id="quit-game" type="button" aria-label="Quit Game" title="Return to the main menu" data-menu-sound>Quit<span> game</span></button>
     <button class="icon-btn audio-toggle" id="game-music-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
     <button class="icon-btn audio-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Turn sound effects off" title="Turn sound effects off" data-button-sound>
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
-    </button>
-    <button class="icon-btn" title="Menu" aria-label="Menu" data-button-sound>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
     </button>
     <button class="icon-btn" title="Messenger" aria-label="Messenger">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.4 3.7 7.1V22l3.4-1.9c.9.2 1.8.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.5 2.7 4.9-2.7z"/></svg>
@@ -792,6 +795,10 @@
 <!-- Start menu: full-bleed art behind an HTML title and the button. Nothing is dealt
      (and the game master API is not called) until the player presses the button. -->
 <div class="start-menu" id="start-menu">
+  <div class="menu-tapes" aria-hidden="true">
+    <div class="menu-tape"><div class="menu-tape-run"><span></span><span></span></div></div>
+    <div class="menu-tape"><div class="menu-tape-run"><span></span><span></span></div></div>
+  </div>
   <div class="menu-panel">
     <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
     <p class="menu-high" id="menu-high" hidden></p>
@@ -1134,9 +1141,30 @@
   /* ---------- start menu: full-bleed art, HTML title above the button ---------- */
   .start-menu {
     position: fixed; inset: 0; z-index: 200;
-    background: #0a0708 url("start_screen_bg.jpg") center / cover no-repeat;
+    background: #0a0708 url("start_screen_bg_clear.webp") center / cover no-repeat;
   }
   .start-menu[hidden] { display: none; }
+  .menu-tapes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .menu-tape {
+    position: absolute; top: 55%; inset-inline: -8%; overflow: hidden;
+    transform: rotate(11deg); padding-block: clamp(7px, 1vw, 14px);
+    background: #dfaf45; color: #231009;
+    border-block: 3px solid #9d4821; box-shadow: 0 4px 0 rgba(0, 0, 0, .5);
+    font: clamp(11px, 1.8vw, 22px)/1 "Press Start 2P", monospace; white-space: nowrap;
+  }
+  .menu-tape + .menu-tape { transform: rotate(-11deg); background: #eab950; }
+  .menu-tape-run {
+    --tape-label: "WHO KILLED ANA? • 911 • CRIME SCENE DO NOT CROSS • ";
+    display: flex; width: max-content; white-space: pre;
+    animation: menu-tape-slide 16s linear infinite;
+  }
+  .menu-tape + .menu-tape .menu-tape-run { animation-direction: reverse; animation-duration: 20s; }
+  .menu-tape-run > span { flex: none; }
+  .menu-tape-run > span::before, .menu-tape-run > span::after {
+    content: var(--tape-label) var(--tape-label) var(--tape-label) var(--tape-label);
+  }
+  /* Sixteen identical copies fill the track. Move by one copy to keep the loop seamless. */
+  @keyframes menu-tape-slide { to { transform: translateX(-6.25%); } }
   /* fills the screen so the title and buttons use the empty space */
   .menu-panel {
     position: absolute; inset: 0; padding: 6vh 16px 9vh;
@@ -1187,7 +1215,7 @@
     content: ""; position: absolute; width: 68%; height: 4px;
     background: var(--red); transform: rotate(-45deg);
   }
-  @media (prefers-reduced-motion: reduce) { .menu-title, .menu-start { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .menu-title, .menu-start, .menu-tape-run { animation: none; } }
   /* difficulty picker: START GAME swaps its button for three level plates */
   .menu-diff { display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2vh, 20px); width: 100%; }
   .menu-diff[hidden] { display: none; }
@@ -1368,6 +1396,7 @@
   const queue = [];      // waiting to be sent
   let inflight = null;   // sent; Python is still working on it
   let inflightSince = 0;
+  const quitGame = document.getElementById('quit-game');
   const sentAt = {};     // chat key -> when the player last sent something there (for the typing delay)
   function emit(type, data) {
     if (data && data.chat) sentAt[data.chat] = Date.now();
@@ -1376,10 +1405,13 @@
     refreshChats();
   }
   function pump() {
-    if (inflight || !queue.length) return;
-    inflight = queue.shift();
-    inflightSince = Date.now();
-    ST.setValue(inflight);
+    if (!inflight && queue.length) {
+      inflight = queue.shift();
+      inflightSince = Date.now();
+      ST.setValue(inflight);
+    }
+    quitGame.disabled = inflight?.type === 'new_game' || inflight?.type === 'main_menu'
+      || queue.some(ev => ev.type === 'main_menu');
   }
   function waiting(key) { return [inflight, ...queue].filter(ev => ev && ev.chat === key); }
   // If Python never answers (for example the server restarted), stop waiting.
@@ -1418,7 +1450,8 @@
     high.hidden = state.high_score == null;
     high.textContent = high.hidden ? '' : 'HIGH SCORE: ' + state.high_score.toLocaleString();
     if (state.started === false) {
-      if (startMenu.hidden) {
+      const returningToMenu = startMenu.hidden;
+      if (returningToMenu) {
         gameId = null;
         queue.length = 0;
         [...openChats.keys()].forEach(closeChat);
@@ -1426,11 +1459,11 @@
         document.getElementById('overlay').hidden = true;
         startMenu.hidden = false;
         setStartBusy(false);
-        document.getElementById('start-btn').focus({ preventScroll: true });
         playBgm();
       }
       // Back at the menu: START is up, not the difficulty row — unless a case is being written.
       if (!document.getElementById('start-btn').disabled) showPicker(false);
+      if (returningToMenu) document.getElementById('start-btn').focus({ preventScroll: true });
       if (scoresDialog.open) renderScoreBoard();
       resetGameMusic();
       return;  // menu only: the game world isn't drawn yet
@@ -2036,6 +2069,12 @@
     if (!S) return;
     if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
     emit('new_game', { difficulty: lastDiff });
+  };
+  quitGame.onclick = () => {
+    if (!S?.started || S.outcome || quitGame.disabled) return;
+    if (!confirm('Quit this case and return to the main menu? Your current case progress will be lost.')) return;
+    queue.length = 0;
+    emit('main_menu');
   };
   const openFirst = () => { if (S) openChat(S.cast[0].name); };
   document.getElementById('chat-fab').onclick = openFirst;
