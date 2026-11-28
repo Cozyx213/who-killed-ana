@@ -165,8 +165,7 @@ def build_posts(game, rng=random):
                 f"classroom after the 3:30 p.m. dismissal. {when['discovery']} Police are treating her death as a homicide."
             ),
             "img": "posts/news.png",
-            "tall": True,
-            "alt": "A news graphic reporting the story from San Lorenzo",
+            "alt": "San Lorenzo classroom doorway taped off with yellow crime-scene tape under flashing police lights",
             **engage(4821, 913, 2104),
         },
         {
@@ -192,9 +191,8 @@ def build_posts(game, rng=random):
             "author": c1,
             "time": "8h",
             "text": rng.choice([
-                f'On the Freedom Wall right now: "{why["title"]}" — {why["discoverable_clue"]} Read that twice.',
-                f'{why["discoverable_clue"]} Everyone is arguing about "{why["title"]}" but nobody says what it means.',
-                f'About "{why["title"]}": {why["discoverable_clue"]} Who is going to say it out loud?',
+                f'Did everyone see "{why["title"]}" on the Freedom Wall? Someone in our section definitely knows more about that.',
+                f'Everyone in the group chat is whispering about "{why["title"]}" right now, but nobody wants to speak up.',
             ]),
             **engage(640, 231, 74),
         },
@@ -211,8 +209,8 @@ def build_posts(game, rng=random):
             "author": c2,
             "time": "5h",
             "text": rng.choice([
-                f'The other post going around: "{how["title"]}" — {how["discoverable_clue"]} Read it twice.',
-                f'Everyone keeps sharing "{how["title"]}" like it is nothing. {how["discoverable_clue"]}',
+                f'That "{how["title"]}" tip on the Freedom Wall is chilling—somebody has to have seen something in the hallway.',
+                f'Still can\'t stop thinking about "{how["title"]}" on the Freedom Wall. Who else was still near our room after 3:30?',
             ]),
             **engage(512, 176, 61),
         },
