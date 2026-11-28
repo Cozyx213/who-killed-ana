@@ -1,6 +1,6 @@
 """Character sheets for the pool of 10 senior high school students.
 
-Each game deals 5 of these, paired with randomized personalities from personalities.txt.
+Each game deals 5 of these, paired with randomized personalities from personalities.py.
 Avatar numbers match frontend/avatars/avatar-01.svg through avatar-10.svg.
 Written in second person because they are pasted into each suspect's system prompt.
 

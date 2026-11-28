@@ -22,7 +22,7 @@ Each game deals **5 classmates** (with randomized personalities), a Game Master 
 - `case_bank.py` — Scenario validator, placeholder substitution (`{culprit}`, `{looks}`, `{habit}`), and time helpers.
 - `alibis.py` — Timeline/alibi reconciliation (`WHEN` overlaps, late-window cover stories, alibi breaks/vouches, and Clarisse's Freedom Wall awareness).
 - `prompts.py` — Difficulty configs (`tambay`/`chismosa`/`marites`) and prompts for the Game Master, suspects, blind evidence checker, and Officer Santos.
-- `personalities.py` & `personalities.txt` — Randomized suspect personality bank + killer overlay.
+- `personalities.py` — Randomized suspect personality bank + killer overlay.
 - `story_templates.txt` — Story templates used by the Game Master to generate shared class context.
 - `students.py` — Character sheets, avatar looks, alibis, secrets, and pre-incident KirkBook posts/comments.
 - `scores.py` — Persistent server high-score tracker (`highscore.json`, gitignored).

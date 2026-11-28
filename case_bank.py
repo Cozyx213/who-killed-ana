@@ -81,7 +81,7 @@ def load_case_bank(bank=CASE_BANK):
 
 
 def killer_habit(game):
-    """Return the texting habit the killer actually plays with (from personalities.txt if dealt)."""
+    """Return the texting habit the killer actually plays with (from personalities.py if dealt)."""
     personality = game.get("personalities", {}).get(game["culprit"])
     return personality["habit"] if personality else None
 
