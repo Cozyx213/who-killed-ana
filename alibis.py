@@ -225,20 +225,24 @@ def time_and_vouch_note(game, holder_name):
     when = game["when"]
     vouched = game["vouched_student"]
     holder = BY_NAME[holder_name]
+    difficulty = game.get("difficulty", "chismosa")
+    is_overlap = (when["id"], holder_name) in WHEN_ALIBI_OVERRIDES
     lines = ["TIMELINE & ALIBI DETAILS YOU KNOW"]
-    if (when["id"], holder_name) in WHEN_ALIBI_OVERRIDES:
-        source = "you know this firsthand from being there"
-    else:
-        source = "you heard this directly from the witness right after the news broke"
-    lines.append(
-        f"- Last time Ana was seen alive ({source}): {when['last_confirmed_sighting']} "
-        "Share this clearly whenever Jake asks about the timeline, when Ana was last seen alive, or what happened after dismissal."
-    )
+    if difficulty != "tambay":
+        source = (
+            "you know this firsthand from being there"
+            if is_overlap
+            else "you heard this directly from the witness right after the news broke"
+        )
+        lines.append(
+            f"- Last time Ana was seen alive ({source}): {when['last_confirmed_sighting']} "
+            "Share this clearly whenever Jake asks about the timeline, when Ana was last seen alive, or what happened after dismissal."
+        )
     obs_min, obs = alibi_vouch_observation(vouched, when)
-    if clock_minutes(holder["on_campus_until"]) >= obs_min:
-        vouch_line = _end_sentence(f"You personally {obs}")
+    if not is_overlap and clock_minutes(holder["on_campus_until"]) >= obs_min:
+        vouch_line = _end_sentence(f"You stepped out briefly for water/an errand and {obs}")
     else:
-        vouch_line = _end_sentence(f"A friend who stayed on campus sent you a quick update saying they {obs}")
+        vouch_line = _end_sentence(f"A friend from another section sent you a quick update saying they {obs}")
     lines.append(
         f"- Backing up {vouched}'s alibi: {vouch_line} "
         f"If Jake asks about {vouched}, asks about alibis, or asks who can vouch for anyone, gladly confirm it."

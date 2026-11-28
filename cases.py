@@ -21,7 +21,7 @@ WHYS = [
         "title": "The doctored Freedom Wall recording",
         "hidden_motive": "{culprit} spliced a Freedom Wall voice note to frame a rival scholarship finalist for mocking a disabled classmate, costing them a full-ride university grant. Ana had the unedited audio clearing the finalist for the disciplinary board, so {culprit} killed her.",
         "discoverable_clue": "A viral Freedom Wall voice note cost a scholarship finalist their university grant for allegedly mocking a disabled classmate, but a witness says the final sentence was cut out—reversing its meaning—and Ana had the unedited recording for the disciplinary board.",
-        "private_evidence": "Ana saved an audio message from a burner chat where the sender panicked over the unedited clip, begged her not to give it to the disciplinary board, and showed a distinct habit of {habit}.",
+        "private_evidence": "Ana saved a burner chat thread where the sender panicked over the unedited clip, begged her not to give it to the disciplinary board, and had a distinct habit of {habit}.",
     },
     {
         "id": "WHY03",
@@ -69,7 +69,7 @@ WHYS = [
         "title": "The rigged honors tally",
         "hidden_motive": "{culprit} swapped a lab score on the senior honors ranking sheet to steal San Lorenzo's lone guaranteed university tuition slot. Ana helped collate the advisers' signed first tally and requested a registrar recount, so {culprit} killed her before the fraud came out.",
         "discoverable_clue": "Two photos of the senior honors ranking sheet disagree on one lab score, flipping San Lorenzo's lone guaranteed university tuition slot—and Ana had requested a registrar recount using the advisers' signed first copy.",
-        "private_evidence": "A registrar's office student assistant saved a frantic voicemail begging them to shred the signed first tally before the recount—the anonymous caller had an unmistakable habit of {habit}.",
+        "private_evidence": "A registrar's office student assistant saved a frantic anonymous chat exchange begging them to shred the signed first tally before the recount—the sender had an unmistakable habit of {habit}.",
     },
     {
         "id": "WHY09",
@@ -251,7 +251,7 @@ HOWS = [
         "title": "The handprint in the wet backdrop",
         "hidden_account": "Beside a freshly painted green stage backdrop, {culprit} shoved Ana hard off balance into the corner of a teacher's desk, killing her on impact. Her palm left a long green streak across the wet paper as she fell.",
         "discoverable_clue": "Police say Ana died from a fatal collision with a teacher's desk corner beside the freshly painted green stage backdrop, with a long green smear at desk height matching wet paint on her palm.",
-        "private_evidence": "Minutes before Ana was discovered, a janitor spotted someone with {looks} in the hallway restroom frantically scrubbing fresh green paint off their forearm and sleeve— the exact shade used on the classroom backdrop.",
+        "private_evidence": "Minutes before Ana was discovered, a janitor spotted someone with {looks} in the hallway restroom frantically scrubbing fresh green paint off their forearm and sleeve—the exact shade used on the classroom backdrop.",
     },
 ]
 

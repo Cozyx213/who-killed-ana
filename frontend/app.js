@@ -47,6 +47,8 @@ setInterval(() => {
     inflight = null;
     showToast('That took too long. Try again.');
     if (!document.getElementById('start-menu').hidden) setStartBusy(false);
+    setReplayBusy(false);
+    renderHints();
     refreshChats();
     pump();
   }
@@ -56,6 +58,7 @@ setInterval(() => {
 let S = null;
 let gameId = null;
 let lastDiff = 'chismosa';
+let wantPicker = false;
 
 window.addEventListener('message', e => {
   const d = e.data;
@@ -73,8 +76,18 @@ function apply(state) {
   const high = document.getElementById('menu-high');
   high.hidden = state.high_score == null;
   high.textContent = 'HIGH SCORE: ' + state.high_score;
+  if (state.difficulty) lastDiff = state.difficulty;
   if (state.started === false) {
-    if (!document.getElementById('start-btn').disabled) showPicker(false);
+    gameId = null;
+    [...openChats.keys()].forEach(closeChat);
+    document.getElementById('overlay').hidden = true;
+    setReplayBusy(false);
+    if (!document.getElementById('start-btn').disabled) {
+      showPicker(wantPicker);
+      wantPicker = false;
+    }
+    stopFadeBgm();
+    playBgm();
     return;
   }
   fadeBgm();
@@ -84,7 +97,11 @@ function apply(state) {
     victimSent.length = 0;
     [...openChats.keys()].forEach(closeChat);
     document.getElementById('report-status').textContent = '';
+    document.getElementById('clue-search').value = '';
+    const nb = document.querySelector('#notif-btn .badge');
+    if (nb) nb.hidden = false;
     setStartBusy(false);
+    setReplayBusy(false);
     renderFeed();
     renderReport();
     initNotes();
@@ -152,7 +169,6 @@ function renderFeed() {
           <div class="post-name"><span class="${canChatAuthor ? 'clickable-person' : ''}" ${canChatAuthor ? `data-chat="${esc(p.author)}"` : ''}>${esc(p.author)}</span>${p.verified ? ' <span class="verified">&#10003;</span>' : ''}</div>
           <div class="post-sub">${esc(p.time)} &middot; Public</div>
         </div>
-        <button class="post-more" aria-label="More options">&#8943;</button>
         <button class="post-close" aria-label="Hide post">&#10005;</button>
       </div>
       <p class="post-text">${esc(p.text)}</p>
@@ -379,9 +395,11 @@ function refreshChat(key) {
         c.holdTimer = setTimeout(() => refreshChat(key), wait + 20);
       } else {
         c.revealed = hist.length;
+        c.hold = null;
       }
     } else if (i >= 0) {
       c.revealed = hist.length;
+      c.hold = null;
     }
   }
 
@@ -506,13 +524,71 @@ function renderOutcome() {
   overlay.hidden = false;
 }
 
-document.getElementById('play-again').onclick = () => emit('new_game', { difficulty: lastDiff });
+function setReplayBusy(busy) {
+  const ng = document.getElementById('new-game');
+  const pa = document.getElementById('play-again');
+  const cd = document.getElementById('change-diff');
+  ng.disabled = busy;
+  ng.textContent = busy ? 'Writing...' : 'New game';
+  pa.disabled = busy;
+  pa.textContent = busy ? 'Writing case...' : 'Play again';
+  cd.disabled = busy;
+}
 
-// ---------- navbar, FAB, toast ----------
-document.getElementById('new-game').onclick = () => {
-  if (!S || S.started === false) return;
-  if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
+document.getElementById('play-again').onclick = () => {
+  if (inflight || queue.length) return;
+  setReplayBusy(true);
+  showToast('Writing a new case...');
   emit('new_game', { difficulty: lastDiff });
+};
+
+document.getElementById('change-diff').onclick = () => {
+  if (inflight || queue.length) return;
+  wantPicker = true;
+  setReplayBusy(true);
+  emit('menu', {});
+};
+
+// ---------- navbar, clue search, composer, FAB, toast ----------
+document.getElementById('new-game').onclick = () => {
+  if (!S || S.started === false || inflight || queue.length) return;
+  if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
+  setReplayBusy(true);
+  showToast('Writing a new case...');
+  emit('new_game', { difficulty: lastDiff });
+};
+
+document.getElementById('menu-btn').onclick = () => {
+  if (!S || S.started === false || inflight || queue.length) return;
+  if (!S.outcome && !confirm('Return to the start menu to change difficulty? Current progress will be lost.')) return;
+  wantPicker = false;
+  emit('menu', {});
+};
+
+document.getElementById('notif-btn').onclick = () => {
+  if (!S || S.started === false) return;
+  const search = document.getElementById('clue-search');
+  if (search.value) {
+    search.value = '';
+    document.querySelectorAll('#feed article.post.filtered').forEach(p => p.classList.remove('filtered'));
+  }
+  const badge = document.querySelector('#notif-btn .badge');
+  if (badge) badge.hidden = true;
+  document.body.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast(S.cast.length + ' classmates online — check the Herald & Freedom Wall');
+};
+
+document.getElementById('clue-search').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll('#feed article.post').forEach(post => {
+    post.classList.toggle('filtered', !!q && !post.textContent.toLowerCase().includes(q));
+  });
+});
+
+document.getElementById('composer-note').onclick = () => {
+  const ta = document.getElementById('note-text');
+  ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  ta.focus();
 };
 
 const openNext = () => {
@@ -572,20 +648,28 @@ document.querySelectorAll('.menu-diff-btn').forEach(btn => {
 const bgm = document.getElementById('bgm');
 bgm.volume = 0.55;
 let bgmFading = false;
+let bgmFadeTimer = null;
 let bgmMuted = false;
+
+function stopFadeBgm() {
+  clearInterval(bgmFadeTimer);
+  bgmFadeTimer = null;
+  bgmFading = false;
+}
 
 function playBgm() {
   if (bgmFading || bgmMuted || !bgm.paused) return;
   if (document.getElementById('start-menu').hidden) return;
+  bgm.volume = 0.55;
   bgm.play().catch(() => {});
 }
 
 function fadeBgm() {
   if (bgm.paused || bgmFading) return;
   bgmFading = true;
-  const t = setInterval(() => {
+  bgmFadeTimer = setInterval(() => {
     bgm.volume = Math.max(0, bgm.volume - 0.06);
-    if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; clearInterval(t); }
+    if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; stopFadeBgm(); }
   }, 60);
 }
 

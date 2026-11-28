@@ -70,7 +70,7 @@ def new_game(difficulty=None):
         game["story"] = ""
     st.session_state.game = game
     st.session_state.game_id = uuid.uuid4().hex[:8]
-    st.session_state.chats = {n: [["them", g.BY_NAME[n]["opener"]]] for n in game["cast"]}
+    st.session_state.chats = {n: [["them", g.opener_for(game, n)]] for n in game["cast"]}
     st.session_state.police = {"accused": None, "messages": [], "proven": dict.fromkeys(g.POINTS, False)}
     st.session_state.hints_used = 0
     st.session_state.outcome = None
@@ -112,6 +112,7 @@ def public_state():
     hints_used = min(st.session_state.get("hints_used", 0), len(all_hints))
     return {
         "started": True,
+        "difficulty": game["difficulty"],
         "high_score": scores.best(),
         "game_id": st.session_state.game_id,
         "victim": g.VICTIM,
@@ -132,8 +133,12 @@ def public_state():
 
 
 def answer(prompt, history):
+    delivered = [
+        m for i, m in enumerate(history)
+        if not (m[0] == "jake" and i + 1 < len(history) and history[i + 1] == ["system", SEND_FAILED])
+    ]
     try:
-        return ["them", llm.reply(prompt, history)]
+        return ["them", llm.reply(prompt, delivered)]
     except Exception:
         log.exception("Model call failed")
         return ["system", SEND_FAILED]
@@ -152,26 +157,31 @@ def handle(event):
     if kind == "new_game":
         new_game(event.get("difficulty"))
         return
+    if kind == "menu":
+        st.session_state.game = None
+        st.session_state.outcome = None
+        return
     if not st.session_state.game:  # start menu is up: only the Start button matters
         return
-    if st.session_state.outcome:  # game over: only a new game is allowed
+    if st.session_state.outcome:  # game over: only new_game or menu is allowed
         return
     game, police = st.session_state.game, st.session_state.police
     text = str(event.get("text") or "").strip()[:MAX_TEXT]
 
     if kind == "chat" and event.get("to") in game["cast"] and text:
         text = text[:SUSPECT_MAX_TEXT]
-        st.session_state.stats["suspect_msgs"] += 1
         history = st.session_state.chats[event["to"]]
         history.append(["jake", text])
-        history.append(answer(g.suspect_prompt(game, event["to"]), history))
+        reply_msg = answer(g.suspect_prompt(game, event["to"]), history)
+        history.append(reply_msg)
+        if reply_msg[0] == "them":
+            st.session_state.stats["suspect_msgs"] += 1
 
     elif kind == "report" and event.get("accused") in game["cast"]:
         police["accused"] = event["accused"]
         police["messages"] += [["them", OFFICER_GREETING.format(accused=event["accused"])], case_file()]
 
     elif kind == "police" and police["accused"] and text:
-        st.session_state.stats["police_msgs"] += 1
         police["messages"].append(["jake", text])
         statements = [t for who, t in police["messages"] if who == "jake"]
         try:
@@ -181,7 +191,10 @@ def handle(event):
         except Exception:
             log.exception("Evidence review failed")
         prompt = g.officer_prompt(police["accused"], police["proven"], PROOF_NEEDED)
-        police["messages"] += [answer(prompt, police["messages"]), case_file()]
+        reply_msg = answer(prompt, police["messages"])
+        police["messages"] += [reply_msg, case_file()]
+        if reply_msg[0] == "them":
+            st.session_state.stats["police_msgs"] += 1
 
     elif kind == "hint":
         total = len(g.hints(game))

@@ -21,24 +21,24 @@
       <div class="logo" title="KirkBook">K</div>
       <label class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-        <input type="text" placeholder="Search for clues" aria-label="Search for clues">
+        <input type="text" id="clue-search" placeholder="Search for clues" aria-label="Search for clues">
       </label>
     </div>
 
     <div class="nav-right">
       <button class="newgame" id="new-game" title="Deal five new classmates and a new case">New game</button>
-      <button class="icon-btn" title="Menu" aria-label="Menu">
+      <button class="icon-btn" id="menu-btn" title="Start menu / change difficulty" aria-label="Start menu">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
       </button>
       <button class="icon-btn" title="Messenger" aria-label="Messenger">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.4 3.7 7.1V22l3.4-1.9c.9.2 1.8.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.5 2.7 4.9-2.7z"/></svg>
         <span class="badge">1</span>
       </button>
-      <button class="icon-btn" title="Notifications" aria-label="Notifications">
+      <button class="icon-btn" id="notif-btn" title="Notifications" aria-label="Notifications">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7v4.6L3.3 17.3A1 1 0 004 19h16a1 1 0 00.7-1.7L19 13.6V9a7 7 0 00-7-7zM9 20a3 3 0 006 0z"/></svg>
         <span class="badge">5</span>
       </button>
-      <button class="avatar" title="Jake" aria-label="Account" style="font-size:14px">J</button>
+      <div class="avatar" title="Jake" style="font-size:14px">J</div>
     </div>
   </header>
 
@@ -82,21 +82,7 @@
       <section class="card composer">
         <div class="composer-top">
           <div class="avatar sm">J</div>
-          <div class="composer-input">What do you know, Jake?</div>
-        </div>
-        <div class="composer-actions">
-          <button class="composer-btn" title="Live video">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f3425f" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
-            Live video
-          </button>
-          <button class="composer-btn" title="Photo/video">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#45bd62" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 8"/></svg>
-            Photo/video
-          </button>
-          <button class="composer-btn" title="Feeling/activity">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f7b928" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="#f7b928"/><circle cx="15" cy="10" r="1" fill="#f7b928"/></svg>
-            Feeling/activity
-          </button>
+          <button type="button" class="composer-input" id="composer-note">What do you know, Jake? (Jot a note)</button>
         </div>
       </section>
     </main>
@@ -184,7 +170,10 @@
         <p class="score-best" id="score-best"></p>
       </div>
       <div class="overlay-reveal" id="overlay-reveal"></div>
-      <button class="overlay-btn" id="play-again" type="button">Play again</button>
+      <div class="overlay-actions">
+        <button class="overlay-btn" id="play-again" type="button">Play again</button>
+        <button class="overlay-btn secondary" id="change-diff" type="button">Change difficulty</button>
+      </div>
     </div>
   </div>
 

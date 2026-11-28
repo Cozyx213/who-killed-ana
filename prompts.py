@@ -112,27 +112,24 @@ def load_templates(path=TEMPLATES):
 
 
 def master_prompt(game):
-    """Prompt for the game master to generate one shared class story per game (killer hidden)."""
+    """Prompt for the game master to generate one shared class story per game (public facts only)."""
     suspects = "\n".join(
         f"- {n} ({p['title']}): {p['text']}" for n, p in game["personalities"].items()
     )
     why, how, when = game["why"], game["how"], game["when"]
     difficulty = game.get("difficulty", DEFAULT_DIFFICULTY)
-    k, habit = "[the killer]", killer_habit(game)
     sighting_line = (
         f"- Last confirmed sighting (public): {when['last_confirmed_sighting']}\n"
         if difficulty == "tambay"
         else "- Last confirmed sighting: NOT public yet (only the 3:30 p.m. dismissal and discovery time are public; do NOT invent or state when Ana was last seen alive).\n"
     )
     return f"""You are the game master for "Who Killed Ana?", a murder-mystery chat game at San Lorenzo senior high school.
-Write the ONE shared story that all five suspects will be given as background, so that they all tell Jake the same coherent story. Use the template's setting and structure, and fill its placeholders (<place>, <time>, <motive>, <weapon>) from the case facts.
+Write the ONE shared story that all five suspects will be given as background, so that they all tell Jake the same coherent story. Use the template's setting and atmosphere, filling <place> with Ana's classroom at San Lorenzo Senior High—and leave out the template's final sentence about <time>, <weapon>, and <motive> (those stay secret).
 
 TEMPLATE:
 {game['template']}
 
-CASE FACTS (secret — never say who did it)
-- Why Ana was killed: {fill(why['hidden_motive'], k, habit)}
-- How it happened: {fill(how['hidden_account'], k, habit)}
+PUBLIC CASE FACTS (what the whole class already knows)
 - How she was found: {when['discovery']}
 {sighting_line}- Public clues going around campus: "{why['title']}. {why['discoverable_clue']}" and "{how['title']}. {how['discoverable_clue']}"
 
@@ -140,11 +137,11 @@ THE FIVE SUSPECTS (already assigned their personalities)
 {suspects}
 
 RULES FOR THE STORY
-- The victim is Ana Reyes. Some templates say Anna — use Ana.
+- The victim is Ana Reyes.
 - 150-250 words of plain prose. No headings, no lists, no markdown.
-- Everything must match the case facts: same classroom at San Lorenzo after the 3:30 p.m. dismissal, same discovery time, same public clues. Where the template conflicts with the case facts, the case facts win.
+- Everything must match the public case facts: same classroom at San Lorenzo after the 3:30 p.m. dismissal, same discovery time, same public clues. Where the template conflicts with the case facts, the case facts win.
 - Say how Ana was found and what the class knows about each of the five suspects.
-- The templates end by stating the motive, the weapon and the time of death as fact. Leave all three out: never state why she was killed, how she died, or the exact murder window.
+- Leave out the template's closing sentence about <time>, <weapon>, and <motive>: never state why she was killed, how she died, or the exact murder window, and never invent new evidence.
 - Never name the killer and never decide anyone's guilt; the suspects' own prompts already know the truth.
 - Jake is Ana's classmate and close friend, chatting with the suspects on KirkBook Messenger."""
 
@@ -187,7 +184,10 @@ YOUR SECRET (embarrassing, and you are scared it makes you look guilty)
 WHERE YOU WERE AFTER DISMISSAL
 {alibi}""")
 
-    parts.append(f"YOUR PERSONALITY — {personality['title']}\n{personality['text']}")
+    parts.append(
+        f"YOUR PERSONALITY — {personality['title']}\n{personality['text']}\n"
+        f"Make sure your texting habit ({personality['habit']}) shows naturally in your replies."
+    )
 
     if name == "Clarisse Go":
         parts.append(freedom_wall_note(game, is_culprit))

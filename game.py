@@ -55,10 +55,19 @@ __all__ = [
     "load_templates",
     "master_prompt",
     "officer_prompt",
+    "opener_for",
     "reveal",
     "score_game",
     "suspect_prompt",
 ]
+
+
+def opener_for(game, name):
+    """Return the opening chat line matching a suspect's dealt personality."""
+    personality = game.get("personalities", {}).get(name)
+    if personality and personality.get("opener"):
+        return personality["opener"]
+    return BY_NAME[name]["opener"]
 
 
 def deal(difficulty=None, rng=random):
@@ -292,11 +301,18 @@ def hints(game):
     else:
         trait_tip = "Compare the physical details you uncover against everyone's KirkBook profile pictures (hair, glasses, shirt color)"
 
-    return [
-        (
+    first_hint = (
+        f"Check the two San Lorenzo Herald posts to get the exact time window, "
+        f"and ask {time_holder} whose alibi they can vouch for."
+        if game.get("difficulty") == "tambay"
+        else (
             f"Start with the timeline: ask {time_holder} when Ana was last seen alive "
             "and whether they can vouch for anyone's alibi."
-        ),
+        )
+    )
+
+    return [
+        first_hint,
         (
             f"Follow the Freedom Wall posts: press {motive_holder} directly about \"{why['title']}\", "
             f"and ask the rest of the class what they know about \"{how['title']}\"."
