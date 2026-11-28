@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game-confirmation.css">
 <style>
   :root {
     --bg: #18191a;
@@ -1371,6 +1372,7 @@
   }
 </style>
 
+<script src="game-confirmation.js"></script>
 <script>
   // =====================================================================
   // KirkBook, running inside Streamlit (see app.py).
@@ -1445,6 +1447,7 @@
   function apply(state) {
     const fresh = state.game_id !== gameId;
     const newOutcome = !fresh && S?.started && !S.outcome && state.outcome;
+    if (fresh || newOutcome) gameConfirmation.dismiss();
     S = state;
     const high = document.getElementById('menu-high');
     high.hidden = state.high_score == null;
@@ -1707,10 +1710,18 @@
       }
     };
     if (isPolice) {
-      win.querySelector('.arrest-btn').onclick = e => {
+      win.querySelector('.arrest-btn').onclick = async e => {
         e.stopPropagation();
-        if (!S.police.accused || S.outcome) return;
-        if (!confirm('Request the arrest of ' + S.police.accused + '?\n\nIf it is the wrong person, the real killer walks free and the game is over.')) return;
+        const accused = S.police.accused;
+        const currentGame = gameId;
+        if (!accused || S.outcome || c.busy) return;
+        const accepted = await gameConfirmation.ask({
+          title: 'Request arrest?',
+          message: 'Ask Officer Santos to arrest ' + accused + '. If it is the wrong person, the real killer walks free and the game is over.',
+          acceptText: 'Request Arrest',
+          cancelText: 'Cancel',
+        });
+        if (!accepted || gameId !== currentGame || S.outcome || S.police.accused !== accused || c.busy) return;
         emit('arrest', { chat: POLICE });
       };
     }
@@ -2065,14 +2076,30 @@
   document.getElementById('return-menu').onclick = () => leaveOutcome('main_menu');
 
   // ---------- navbar and buttons ----------
-  document.getElementById('new-game').onclick = () => {
-    if (!S) return;
-    if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
+  document.getElementById('new-game').onclick = async () => {
+    if (!S?.started) return;
+    const currentGame = gameId;
+    if (!S.outcome) {
+      const accepted = await gameConfirmation.ask({
+        title: 'Start a new game?',
+        message: 'This deals five new classmates and a new case, and clears your notes.',
+        acceptText: 'New Game',
+        cancelText: 'Keep Playing',
+      });
+      if (!accepted || gameId !== currentGame) return;
+    }
     emit('new_game', { difficulty: lastDiff });
   };
-  quitGame.onclick = () => {
+  quitGame.onclick = async () => {
     if (!S?.started || S.outcome || quitGame.disabled) return;
-    if (!confirm('Quit this case and return to the main menu? Your current case progress will be lost.')) return;
+    const currentGame = gameId;
+    const accepted = await gameConfirmation.ask({
+      title: 'Quit this case?',
+      message: 'You will return to the main menu and lose your current case progress.',
+      acceptText: 'Quit Game',
+      cancelText: 'Keep Playing',
+    });
+    if (!accepted || gameId !== currentGame || S.outcome || quitGame.disabled) return;
     queue.length = 0;
     emit('main_menu');
   };

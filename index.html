@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="frontend/game-confirmation.css">
 <style>
   :root {
     --bg: #18191a;
@@ -833,6 +834,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="frontend/game-confirmation.js"></script>
 <script>
   // ---------- Classmates: 15 in the pool, 5 picked at random each game ----------
   const CLASSMATES = [
@@ -1194,8 +1196,14 @@
     });
 
     // New game: deal five new classmates and wipe the notes
-    document.getElementById('new-game').onclick = () => {
-      if (!confirm('Start a new game? This picks 5 new classmates and clears your notes.')) return;
+    document.getElementById('new-game').onclick = async () => {
+      const accepted = await gameConfirmation.ask({
+        title: 'Start a new game?',
+        message: 'This picks five new classmates and clears your notes.',
+        acceptText: 'New Game',
+        cancelText: 'Keep Playing',
+      });
+      if (!accepted) return;
       try { localStorage.removeItem(GAME_KEY); localStorage.removeItem(NOTES_KEY); } catch (e) {}
       location.reload();
     };
