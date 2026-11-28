@@ -107,7 +107,7 @@
     </aside>
   </div>
 
-  <!-- Chat dock, floating button, toast, end-of-game modal -->
+  <!-- Chat dock, floating button, toast -->
   <div class="chat-dock" id="chat-dock"></div>
   <button class="chat-fab" id="chat-fab" title="New message" aria-label="New message">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19z"/></svg>
@@ -115,10 +115,74 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- Start menu: nothing is dealt until the player picks a difficulty -->
+  <div class="start-menu" id="start-menu">
+    <div class="menu-panel">
+      <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
+      <p class="menu-high" id="menu-high" hidden></p>
+      <div class="menu-actions">
+        <button class="menu-start" id="start-btn" type="button">START GAME</button>
+        <div class="menu-diff" id="menu-diff" hidden>
+          <p class="menu-diff-label">PICK YOUR DIFFICULTY</p>
+          <div class="menu-diff-row">
+            <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
+          </div>
+          <button class="menu-back" id="back-btn" type="button">BACK</button>
+        </div>
+        <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto">HOW TO PLAY</button>
+      </div>
+      <p class="menu-hint" id="start-hint" hidden></p>
+    </div>
+    <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Music on/off">&#9835;</button>
+  </div>
+  <audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
+
+  <!-- How to play modal -->
+  <div class="howto" id="howto" hidden>
+    <div class="howto-card" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+      <div class="howto-tape"><b>CASE FILE &mdash; RULES</b></div>
+      <div class="howto-body">
+        <h2 class="howto-title" id="howto-title">HOW TO PLAY</h2>
+
+        <h3><span>1</span> THE CASE</h3>
+        <p>You are <b>Jake</b>, Ana Reyes&rsquo;s friend. Ana is dead, and one of her five classmates did it. Each game deals a brand new case, randomized personalities, and a new killer.</p>
+
+        <h3><span>2</span> QUESTION THE SUSPECTS</h3>
+        <p>Open up to <b>5 chats at once</b> from <b>Persons of interest</b> and start asking. They are all AI, so ask anything you like, but the killer will dodge and lie. Everyone else knows pieces of the truth (clues, timeline, or alibi checks). Suspect messages are capped at 100 characters. Check the KirkBook feed, use the <b>Notepad</b>, or tap <b>Case hints</b> if stuck.</p>
+
+        <h3><span>3</span> FIND THE EVIDENCE</h3>
+        <p>There are three things to prove:</p>
+        <ul class="howto-evidence">
+          <li><b>MOTIVE</b> <i>Why was Ana killed?</i></li>
+          <li><b>METHOD</b> <i>How was she killed?</i></li>
+          <li><b>TIME</b> <i>When did it happen?</i></li>
+        </ul>
+        <p class="howto-key">You need <b>2 out of 3</b> to get an arrest. A lucky guess is not proof: back it up with the evidence you uncovered.</p>
+
+        <h3><span>4</span> MAKE THE ARREST</h3>
+        <p>Pick your suspect in the <b>911</b> box to chat with <b>Officer Santos</b>. Lay out your evidence. If it is strong enough, the officer will say so, and you can press <b>Request arrest</b>.</p>
+        <p class="howto-warn">&#9888; One shot only. Arrest the wrong person and the killer walks free. Game over.</p>
+
+        <h3><span>5</span> SCORE</h3>
+        <p>A solved case starts at <b>1000</b> points. Every message you send, hint you use, minute that passes, and refused arrest costs points. Proving all 3 points earns a bonus. Beat the high score!</p>
+
+        <button class="howto-close" id="howto-close" type="button">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-game modal -->
   <div class="overlay" id="overlay" hidden>
     <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
       <div class="overlay-title" id="overlay-title"></div>
       <p class="overlay-text" id="overlay-text"></p>
+      <div class="overlay-score" id="overlay-score" hidden>
+        <div class="score-total"><span>SCORE</span><b id="score-total"></b></div>
+        <ul class="score-lines" id="score-lines"></ul>
+        <p class="score-best" id="score-best"></p>
+      </div>
       <div class="overlay-reveal" id="overlay-reveal"></div>
       <button class="overlay-btn" id="play-again" type="button">Play again</button>
     </div>

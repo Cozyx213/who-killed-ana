@@ -1,6 +1,6 @@
 // =====================================================================
 // KirkBook frontend, running inside Streamlit (see app.py).
-// Python owns the game: killer, case, prompts, hints, and API key.
+// Python owns the game: killer, case, prompts, hints, score, and API key.
 // This script renders the public state and queues player actions back.
 // =====================================================================
 
@@ -22,8 +22,10 @@ function fitFrame() {
 const queue = [];
 let inflight = null;
 let inflightSince = 0;
+const sentAt = {};
 
 function emit(type, data) {
+  if (data && data.chat) sentAt[data.chat] = Date.now();
   queue.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), type }, data));
   pump();
   refreshChats();
@@ -44,6 +46,7 @@ setInterval(() => {
   if (inflight && Date.now() - inflightSince > 90000) {
     inflight = null;
     showToast('That took too long. Try again.');
+    if (!document.getElementById('start-menu').hidden) setStartBusy(false);
     refreshChats();
     pump();
   }
@@ -52,6 +55,7 @@ setInterval(() => {
 // ---------- state sync from Python ----------
 let S = null;
 let gameId = null;
+let lastDiff = 'chismosa';
 
 window.addEventListener('message', e => {
   const d = e.data;
@@ -65,12 +69,22 @@ window.addEventListener('message', e => {
 function apply(state) {
   const fresh = state.game_id !== gameId;
   S = state;
+  document.getElementById('start-menu').hidden = state.started !== false;
+  const high = document.getElementById('menu-high');
+  high.hidden = state.high_score == null;
+  high.textContent = 'HIGH SCORE: ' + state.high_score;
+  if (state.started === false) {
+    if (!document.getElementById('start-btn').disabled) showPicker(false);
+    return;
+  }
+  fadeBgm();
   if (fresh) {
     gameId = state.game_id;
     queue.length = 0;
     victimSent.length = 0;
     [...openChats.keys()].forEach(closeChat);
     document.getElementById('report-status').textContent = '';
+    setStartBusy(false);
     renderFeed();
     renderReport();
     initNotes();
@@ -142,7 +156,7 @@ function renderFeed() {
         <button class="post-close" aria-label="Hide post">&#10005;</button>
       </div>
       <p class="post-text">${esc(p.text)}</p>
-      ${p.img ? `<img class="post-photo" src="${esc(p.img)}" alt="${esc(p.alt)}" width="640" height="400" loading="lazy">` : ''}
+      ${p.img ? `<img class="post-photo${p.tall ? ' tall' : ''}" src="${esc(p.img)}" alt="${esc(p.alt)}" width="640" height="400" loading="lazy">` : ''}
       <div class="post-stats">
         <div class="reactions"><span class="react-dots"></span><span class="n">${count(p.likes)}</span></div>
         <div class="right"><span>${count(p.comments)} comments</span>${p.shares ? `<span>${count(p.shares)} shares</span>` : ''}</div>
@@ -217,7 +231,7 @@ document.getElementById('report-form').addEventListener('submit', e => {
 
 // ---------- progressive hints ----------
 function renderHints() {
-  if (!S) return;
+  if (!S || S.started === false) return;
   const unlocked = S.hints || [];
   const total = S.hints_total || 0;
   const over = !!S.outcome;
@@ -251,9 +265,11 @@ function historyOf(key) {
 }
 
 function openChat(key) {
-  if (!S) return;
+  if (!S || S.started === false) return;
   const isPolice = key === POLICE;
   if (!isPolice && key !== S.victim && !S.chats[key]) return;
+  const isSuspect = !isPolice && key !== S.victim;
+  const limit = S.chat_limit || 100;
   if (!isPolice) selectNote(key);
   if (openChats.has(key)) {
     const c = openChats.get(key);
@@ -275,10 +291,11 @@ function openChat(key) {
     <div class="chat-body"></div>
     ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn">&#128680; Request arrest</button></div>' : ''}
     <form class="chat-form">
-      <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="1000">
+      <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="${isSuspect ? limit : 1000}">
       <button type="submit" aria-label="Send" title="Send">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg>
       </button>
+      ${isSuspect ? `<div class="char-count" aria-hidden="true">0 / ${limit}</div>` : ''}
     </form>`;
 
   const c = {
@@ -286,15 +303,26 @@ function openChat(key) {
     body: win.querySelector('.chat-body'),
     input: win.querySelector('input'),
     status: win.querySelector('.who small'),
+    count: win.querySelector('.char-count'),
     sig: '',
   };
+  c.updateCount = () => {
+    if (!c.count) return;
+    const n = c.input.value.length;
+    c.count.textContent = n + ' / ' + limit;
+    c.count.classList.toggle('warn', n >= limit * 0.8 && n < limit);
+    c.count.classList.toggle('max', n >= limit);
+  };
+  c.input.addEventListener('input', c.updateCount);
   win.querySelector('.chat-head').onclick = () => win.classList.toggle('min');
   win.querySelector('.close-btn').onclick = e => { e.stopPropagation(); closeChat(key); };
   win.querySelector('.chat-form').onsubmit = e => {
     e.preventDefault();
     const text = c.input.value.trim();
     if (!text || !S || S.outcome) return;
+    if ((isSuspect || isPolice) && c.busy) return;
     c.input.value = '';
+    c.updateCount();
     if (key === S.victim) {
       victimSent.push(['jake', text], ['system', 'Not delivered']);
       refreshChat(key);
@@ -320,7 +348,11 @@ function openChat(key) {
 
 function closeChat(key) {
   const c = openChats.get(key);
-  if (c) { c.win.remove(); openChats.delete(key); }
+  if (c) { clearTimeout(c.holdTimer); c.win.remove(); openChats.delete(key); }
+}
+
+function replyDelay(text) {
+  return Math.min(3000, 800 + String(text).length * 25 + Math.random() * 500);
 }
 
 function refreshChats() {
@@ -332,8 +364,30 @@ function refreshChat(key) {
   if (!c || !S) return;
   const isPolice = key === POLICE;
   const pending = waiting(key);
-  const msgs = historyOf(key).concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
-  const typing = pending.length > 0;
+  let hist = historyOf(key);
+  let held = false;
+  if (key !== S.victim) {
+    if (c.revealed === undefined || c.revealed > hist.length) c.revealed = hist.length;
+    const i = hist.findIndex((m, n) => n >= c.revealed && m[0] !== 'jake');
+    if (i >= 0 && hist[i][0] === 'them') {
+      if (!c.hold || c.hold.at !== i) c.hold = { at: i, readyAt: (sentAt[key] || Date.now()) + replyDelay(hist[i][1]) };
+      const wait = c.hold.readyAt - Date.now();
+      if (wait > 0) {
+        hist = hist.slice(0, i);
+        held = true;
+        clearTimeout(c.holdTimer);
+        c.holdTimer = setTimeout(() => refreshChat(key), wait + 20);
+      } else {
+        c.revealed = hist.length;
+      }
+    } else if (i >= 0) {
+      c.revealed = hist.length;
+    }
+  }
+
+  const msgs = hist.concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
+  const typing = pending.length > 0 || held;
+  c.busy = typing;
   const over = !!S.outcome;
 
   c.status.textContent = isPolice
@@ -350,14 +404,20 @@ function refreshChat(key) {
   c.sig = sig;
   c.body.innerHTML = `<div class="chat-intro">${avatarHtml(key, '')}<b>${esc(label(key))}</b>${isPolice ? 'Emergency line' : "You're friends on KirkBook"}</div>`;
   msgs.forEach(([who, text]) => addMsg(c.body, who, text));
-  if (typing) addMsg(c.body, 'typing', '•••');
+  if (typing) addMsg(c.body, 'typing', '');
   c.body.scrollTop = c.body.scrollHeight;
 }
 
 function addMsg(body, who, text) {
   const m = document.createElement('div');
   m.className = 'msg ' + ({ jake: 'me', system: 'note', typing: 'them typing' }[who] || 'them');
-  m.textContent = text;
+  if (who === 'typing') {
+    m.setAttribute('role', 'img');
+    m.setAttribute('aria-label', 'typing');
+    m.innerHTML = '<i></i><i></i><i></i>';
+  } else {
+    m.textContent = text;
+  }
   body.appendChild(m);
 }
 
@@ -415,7 +475,7 @@ document.getElementById('note-text').addEventListener('input', e => {
   document.getElementById('note-saved').textContent = ok ? 'Saved' : 'Could not save (notes will be lost on refresh)';
 });
 
-// ---------- end of game ----------
+// ---------- end of game & score card ----------
 function renderOutcome() {
   const o = S.outcome;
   const overlay = document.getElementById('overlay');
@@ -428,20 +488,35 @@ function renderOutcome() {
     ? o.accused + ' has been arrested for the murder of ' + S.victim + '.'
     : o.accused + " didn't do it. The killer was " + o.culprit + ', and they walk free.';
   document.getElementById('overlay-reveal').innerHTML = o.reveal.map(p => `<p>${esc(p)}</p>`).join('');
+
+  const card = document.getElementById('overlay-score');
+  card.hidden = !(won && o.score);
+  if (!card.hidden) {
+    document.getElementById('score-total').textContent = o.score.total;
+    document.getElementById('score-lines').innerHTML = o.score.lines.map(([lbl, pts]) =>
+      `<li class="${pts > 0 ? 'gain' : ''}"><span>${esc(lbl)}</span><b>${pts > 0 ? '+' : '\u2212'}${Math.abs(pts)}</b></li>`
+    ).join('');
+    const best = document.getElementById('score-best');
+    best.className = 'score-best' + (o.new_record ? ' record' : '');
+    best.textContent = o.new_record
+      ? (o.best_before == null ? 'NEW HIGH SCORE! The first one on the board.' : 'NEW HIGH SCORE! The old one was ' + o.best_before + '.')
+      : o.score.total === o.best_before ? 'You tied the high score of ' + o.best_before + '.'
+      : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
+  }
   overlay.hidden = false;
 }
 
-document.getElementById('play-again').onclick = () => emit('new_game', {});
+document.getElementById('play-again').onclick = () => emit('new_game', { difficulty: lastDiff });
 
 // ---------- navbar, FAB, toast ----------
 document.getElementById('new-game').onclick = () => {
-  if (!S) return;
+  if (!S || S.started === false) return;
   if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
-  emit('new_game', {});
+  emit('new_game', { difficulty: lastDiff });
 };
 
 const openNext = () => {
-  if (!S) return;
+  if (!S || S.started === false) return;
   const next = S.cast.find(c => !openChats.has(c.name)) || S.cast[0];
   if (next) openChat(next.name);
 };
@@ -456,6 +531,97 @@ function showToast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
 }
+
+// ---------- start menu & difficulty picker ----------
+function setStartBusy(busy) {
+  const b = document.getElementById('start-btn');
+  b.disabled = busy;
+  document.getElementById('how-btn').disabled = busy;
+  document.querySelectorAll('.menu-diff-btn, .menu-back').forEach(x => { x.disabled = busy; });
+  b.textContent = busy ? 'WRITING THE CASE...' : 'START GAME';
+  const hint = document.getElementById('start-hint');
+  hint.textContent = busy ? 'The game master is writing your story...' : '';
+  hint.hidden = !busy;
+}
+
+const diffBox = document.getElementById('menu-diff');
+function showPicker(show) {
+  document.getElementById('start-btn').hidden = show;
+  document.getElementById('how-btn').hidden = show;
+  diffBox.hidden = !show;
+  if (!show) document.querySelectorAll('.menu-diff-btn.chosen').forEach(x => x.classList.remove('chosen'));
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  const b = document.getElementById('start-btn');
+  if (b.disabled || inflight || queue.length) return;
+  showPicker(true);
+});
+document.getElementById('back-btn').addEventListener('click', () => showPicker(false));
+document.querySelectorAll('.menu-diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.disabled || inflight || queue.length) return;
+    lastDiff = btn.dataset.diff;
+    btn.classList.add('chosen');
+    setStartBusy(true);
+    emit('new_game', { difficulty: lastDiff });
+  });
+});
+
+// ---------- menu background music ----------
+const bgm = document.getElementById('bgm');
+bgm.volume = 0.55;
+let bgmFading = false;
+let bgmMuted = false;
+
+function playBgm() {
+  if (bgmFading || bgmMuted || !bgm.paused) return;
+  if (document.getElementById('start-menu').hidden) return;
+  bgm.play().catch(() => {});
+}
+
+function fadeBgm() {
+  if (bgm.paused || bgmFading) return;
+  bgmFading = true;
+  const t = setInterval(() => {
+    bgm.volume = Math.max(0, bgm.volume - 0.06);
+    if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; clearInterval(t); }
+  }, 60);
+}
+
+document.addEventListener('pointerdown', playBgm);
+playBgm();
+
+const bgmBtn = document.getElementById('bgm-toggle');
+bgmBtn.addEventListener('click', () => {
+  bgmMuted = !bgmMuted;
+  bgmBtn.setAttribute('aria-pressed', String(bgmMuted));
+  bgmBtn.setAttribute('aria-label', bgmMuted ? 'Turn music on' : 'Turn music off');
+  if (bgmMuted) {
+    bgm.pause();
+  } else if (!document.getElementById('start-menu').hidden && !bgmFading) {
+    bgm.volume = 0.55;
+    bgm.play().catch(() => {});
+  }
+});
+
+// ---------- how to play popup ----------
+(() => {
+  const pop = document.getElementById('howto');
+  const openBtn = document.getElementById('how-btn');
+  const closeBtn = document.getElementById('howto-close');
+  const open = () => {
+    pop.hidden = false;
+    closeBtn.focus({ preventScroll: true });
+    pop.scrollTop = 0;
+    pop.querySelector('.howto-card').scrollTop = 0;
+  };
+  const close = () => { pop.hidden = true; openBtn.focus(); };
+  openBtn.onclick = open;
+  closeBtn.onclick = close;
+  pop.addEventListener('click', e => { if (e.target === pop) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) close(); });
+})();
 
 // ---------- boot ----------
 ST.ready();

@@ -80,14 +80,21 @@ def load_case_bank(bank=CASE_BANK):
     return bank
 
 
-def fill(text, culprit):
+def killer_habit(game):
+    """Return the texting habit the killer actually plays with (from personalities.txt if dealt)."""
+    personality = game.get("personalities", {}).get(game["culprit"])
+    return personality["habit"] if personality else None
+
+
+def fill(text, culprit, habit=None):
     """Substitute {culprit}, {looks}, and {habit} in case text.
 
-    For the blind checker, culprit is '[the killer]' so descriptions stay neutral.
+    For the blind checker and game master, culprit is '[the killer]' so descriptions stay neutral.
     """
     student = BY_NAME.get(culprit)
     looks = student["looks"] if student else "[the killer's look]"
-    habit = student["habit"] if student else "[the killer's verbal habit]"
+    if habit is None:
+        habit = student["habit"] if student else "[the killer's verbal habit]"
     return (
         text.replace("{culprit}", culprit)
         .replace("{looks}", looks)
