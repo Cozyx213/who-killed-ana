@@ -17,14 +17,16 @@ import game as g
 import llm
 
 ROOT = Path(__file__).resolve().parent
-PROOF_NEEDED = 2  
-MAX_TEXT = 1000  
+PROOF_NEEDED = 2  # how many of motive, method, and time the player must prove before an arrest
+MAX_TEXT = 1000  # longest chat message accepted from the page
 POLICE_NAME = "San Lorenzo Police"
-OFFICER_GREETING = ("San Lorenzo Police, Officer Santos speaking. You're reporting {accused} "
-                    "in the death of Ana Reyes. What evidence do you have?")
+OFFICER_GREETING = (
+    "San Lorenzo Police, Officer Santos speaking. You're reporting {accused} "
+    "in the death of Ana Reyes. What evidence do you have?"
+)
 ARREST_REFUSED = "I can't hold anyone on what you've given me so far. Bring me something solid."
 SEND_FAILED = "Message not delivered. Try again."
-
+# Ana's unread messages to Jake. Kept vague so they fit every case.
 VICTIM_CHAT = [
     ["them", "Jake, are you still at school?"],
     ["them", "I need to tell you something. Not over chat."],

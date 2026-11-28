@@ -2,7 +2,7 @@
 
 Each game deals 5 of these. The sheets never change between games: guilt, motives
 and evidence are added on top by game.py. These are stand-ins for the group to rewrite.
-Names and avatar numbers match the first 10 classmates in index.html.
+Avatar numbers match frontend/avatars/avatar-01.svg through avatar-10.svg.
 Written in second person because they are pasted straight into each student's prompt.
 
 "looks" and "habit" are how case evidence points at the killer without naming them:
