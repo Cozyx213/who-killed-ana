@@ -27,10 +27,10 @@ def _text(content):
 def reply(system_prompt, history):
     """Next chat message from a student or the officer.
 
-    history is a list of [who, text] pairs, where who is "jake", "them" or "system".
+    History entries contain a speaker, text, and optionally a UI sound cue.
     """
     messages = [SystemMessage(system_prompt)]
-    for who, text in history:
+    for who, text, *_ in history:
         if who == "jake":
             messages.append(HumanMessage(text))
         elif who == "them":

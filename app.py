@@ -20,6 +20,18 @@ import scores
 
 ROOT = Path(__file__).resolve().parent
 PROOF_NEEDED = 2  # how many of motive, method, and time the player must prove before an arrest
+SCORE_RULES = {
+    "base": g.SCORE_BASE,
+    "minimum": g.SCORE_FLOOR,
+    "suspect_message": g.PER_SUSPECT_MESSAGE,
+    "police_message": g.PER_POLICE_MESSAGE,
+    "hint": g.PER_HINT,
+    "refused_arrest": g.PER_REFUSED_ARREST,
+    "minute": g.PER_MINUTE,
+    "extra_proof": g.BONUS_PER_EXTRA_POINT,
+    "proof_needed": PROOF_NEEDED,
+    "proof_total": len(g.POINTS),
+}
 MAX_TEXT = 1000  # longest chat message accepted from the page (police chat)
 SUSPECT_MAX_TEXT = 100  # longest message Jake can send a suspect: keeps chatbot calls compact
 POLICE_NAME = "San Lorenzo Police"
@@ -99,13 +111,20 @@ def new_game(difficulty=None):
 
 
 def public_state():
-    """Everything the page may know. Never the killer, case, prompts, or locked hints until game over."""
+    """Everything the page may know. Never the killer, case, prompts, or locked hints until game over.
+
+    Before the player starts, send menu state and the shared scoreboard. The
+    case and game master call wait until the player chooses a difficulty.
+    """
     if not st.session_state.get("game"):
+        board = scores.scoreboard()
         return {
             "started": False,
             "game_id": None,
             "handled": st.session_state.last_handled,
-            "high_score": scores.best(),
+            "high_score": board["score"],
+            "score_board": board,
+            "score_rules": SCORE_RULES,
         }
     game, police, outcome = st.session_state.game, st.session_state.police, st.session_state.outcome
     all_hints = g.hints(game)
@@ -135,20 +154,27 @@ def public_state():
 def answer(prompt, history):
     delivered = [
         m for i, m in enumerate(history)
-        if not (m[0] == "jake" and i + 1 < len(history) and history[i + 1] == ["system", SEND_FAILED])
+        if not (
+            m[0] == "jake"
+            and i + 1 < len(history)
+            and history[i + 1][:2] == ["system", SEND_FAILED]
+        )
     ]
     try:
         return ["them", llm.reply(prompt, delivered)]
     except Exception:
         log.exception("Model call failed")
-        return ["system", SEND_FAILED]
+        return ["system", SEND_FAILED, "action-refused"]
 
 
-def case_file():
+def case_file(sound=None):
     """What the police have accepted so far, shown in the police chat after every officer message."""
     proven = st.session_state.police["proven"]
     marks = " · ".join(f"{k.title()} {'✓' if proven[k] else '✗'}" for k in g.POINTS)
-    return ["system", f"Case file: {marks}. An arrest needs {PROOF_NEEDED} of 3."]
+    message = ["system", f"Case file: {marks}. An arrest needs {PROOF_NEEDED} of 3."]
+    if sound:
+        message.append(sound)
+    return message
 
 
 def handle(event):
@@ -157,7 +183,9 @@ def handle(event):
     if kind == "new_game":
         new_game(event.get("difficulty"))
         return
-    if kind == "menu":
+    if kind == "scores":
+        return  # the next render rereads the shared scoreboard
+    if kind in ("menu", "main_menu"):
         st.session_state.game = None
         st.session_state.outcome = None
         return
@@ -178,21 +206,32 @@ def handle(event):
             st.session_state.stats["suspect_msgs"] += 1
 
     elif kind == "report" and event.get("accused") in game["cast"]:
-        police["accused"] = event["accused"]
-        police["messages"] += [["them", OFFICER_GREETING.format(accused=event["accused"])], case_file()]
+        accused = event["accused"]
+        greeting = ["them", OFFICER_GREETING.format(accused=accused)]
+        if police["accused"] is None:
+            greeting.append("police-connected")
+        police["accused"] = accused
+        police["messages"] += [greeting, case_file()]
 
     elif kind == "police" and police["accused"] and text:
         police["messages"].append(["jake", text])
-        statements = [t for who, t in police["messages"] if who == "jake"]
+        statements = [statement for who, statement, *_ in police["messages"] if who == "jake"]
+        before = sum(police["proven"].values())
         try:
             result = llm.review(g.checker_prompt(game), statements)
             for k in g.POINTS:  # once a point is proven it stays proven
                 police["proven"][k] = police["proven"][k] or bool(result[k])
         except Exception:
             log.exception("Evidence review failed")
+        after = sum(police["proven"].values())
+        sound = None
+        if before < PROOF_NEEDED <= after:
+            sound = "evidence-arrest-ready"
+        elif after > before:
+            sound = "evidence-accepted"
         prompt = g.officer_prompt(police["accused"], police["proven"], PROOF_NEEDED)
         reply_msg = answer(prompt, police["messages"])
-        police["messages"] += [reply_msg, case_file()]
+        police["messages"] += [reply_msg, case_file(sound)]
         if reply_msg[0] == "them":
             st.session_state.stats["police_msgs"] += 1
 
@@ -208,15 +247,19 @@ def handle(event):
         stats = st.session_state.stats
         if result == "refused":
             stats["refused"] += 1
-            police["messages"] += [["them", ARREST_REFUSED], case_file()]
+            police["messages"] += [["them", ARREST_REFUSED, "action-refused"], case_file()]
         else:
             outcome = {"result": result, "accused": police["accused"]}
             if result == "solved":
                 try:
-                    outcome["score"] = g.score_game(
-                        stats, police["proven"], PROOF_NEEDED, time.time() - stats["started"]
-                    )
-                    outcome.update(scores.record(outcome["score"]["total"]))
+                    elapsed = max(0, time.time() - stats["started"])
+                    outcome["score"] = g.score_game(stats, police["proven"], PROOF_NEEDED, elapsed)
+                    outcome.update(scores.record(outcome["score"]["total"], details={
+                        "difficulty": game.get("difficulty", g.DEFAULT_DIFFICULTY),
+                        "elapsed": int(elapsed),
+                        "proof_count": sum(police["proven"].values()),
+                        "lines": outcome["score"]["lines"],
+                    }))
                 except Exception:
                     log.exception("Scoring failed; the arrest still counts, without a score")
                     outcome.pop("score", None)

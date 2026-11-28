@@ -22,6 +22,7 @@ function fitFrame() {
 const queue = [];
 let inflight = null;
 let inflightSince = 0;
+const quitGame = document.getElementById('quit-game');
 const sentAt = {};
 
 function emit(type, data) {
@@ -32,10 +33,15 @@ function emit(type, data) {
 }
 
 function pump() {
-  if (inflight || !queue.length) return;
-  inflight = queue.shift();
-  inflightSince = Date.now();
-  ST.setValue(inflight);
+  if (!inflight && queue.length) {
+    inflight = queue.shift();
+    inflightSince = Date.now();
+    ST.setValue(inflight);
+  }
+  quitGame.disabled = inflight?.type === 'new_game'
+    || inflight?.type === 'main_menu'
+    || inflight?.type === 'menu'
+    || queue.some(ev => ev.type === 'main_menu' || ev.type === 'menu');
 }
 
 function waiting(key) {
@@ -44,9 +50,10 @@ function waiting(key) {
 
 setInterval(() => {
   if (inflight && Date.now() - inflightSince > 90000) {
+    if (inflight.type === 'chat' || inflight.type === 'police') playSound('action-refused');
     inflight = null;
     showToast('That took too long. Try again.');
-    if (!document.getElementById('start-menu').hidden) setStartBusy(false);
+    if (!startMenu.hidden) setStartBusy(false);
     setReplayBusy(false);
     renderHints();
     refreshChats();
@@ -55,6 +62,9 @@ setInterval(() => {
 }, 5000);
 
 // ---------- state sync from Python ----------
+const startMenu = document.getElementById('start-menu');
+const scoresButton = document.getElementById('scores-btn');
+const scoresDialog = document.getElementById('scores-dialog');
 let S = null;
 let gameId = null;
 let lastDiff = 'chismosa';
@@ -71,27 +81,40 @@ window.addEventListener('message', e => {
 
 function apply(state) {
   const fresh = state.game_id !== gameId;
+  const newOutcome = !fresh && S?.started && !S.outcome && state.outcome;
+  if (fresh || newOutcome) gameConfirmation.dismiss();
   S = state;
-  document.getElementById('start-menu').hidden = state.started !== false;
   const high = document.getElementById('menu-high');
   high.hidden = state.high_score == null;
-  high.textContent = 'HIGH SCORE: ' + state.high_score;
+  high.textContent = high.hidden ? '' : 'HIGH SCORE: ' + state.high_score.toLocaleString();
   if (state.difficulty) lastDiff = state.difficulty;
   if (state.started === false) {
-    gameId = null;
-    [...openChats.keys()].forEach(closeChat);
-    document.getElementById('overlay').hidden = true;
-    setReplayBusy(false);
+    const returningToMenu = startMenu.hidden;
+    if (returningToMenu) {
+      gameId = null;
+      queue.length = 0;
+      [...openChats.keys()].forEach(closeChat);
+      resetOutcomeScene();
+      document.getElementById('overlay').hidden = true;
+      startMenu.hidden = false;
+      setStartBusy(false);
+      setReplayBusy(false);
+      playBgm();
+    }
     if (!document.getElementById('start-btn').disabled) {
       showPicker(wantPicker);
       wantPicker = false;
     }
-    stopFadeBgm();
-    playBgm();
+    if (returningToMenu && !document.getElementById('start-btn').hidden) {
+      document.getElementById('start-btn').focus({ preventScroll: true });
+    }
+    if (scoresDialog.open) renderScoreBoard();
+    resetGameMusic();
     return;
   }
-  fadeBgm();
   if (fresh) {
+    resetGameMusic();
+    resetOutcomeScene();
     gameId = state.game_id;
     queue.length = 0;
     victimSent.length = 0;
@@ -107,10 +130,21 @@ function apply(state) {
     initNotes();
     fitFrame();
   }
+  if (!startMenu.hidden) {
+    startMenu.hidden = true;
+    if (scoresDialog.open) scoresDialog.close();
+    fadeBgm();
+  }
   renderContacts();
   renderHints();
   refreshChats();
-  renderOutcome();
+  renderOutcome(newOutcome);
+  if (newOutcome) {
+    const won = state.outcome.result === 'solved';
+    if (!bgmMuted) endingCue = won ? 'case-solved' : 'wrong-arrest';
+    highScorePending = won && Boolean(state.outcome.score && state.outcome.new_record);
+  }
+  updateGameMusic();
 }
 
 // ---------- helpers ----------
@@ -169,7 +203,7 @@ function renderFeed() {
           <div class="post-name"><span class="${canChatAuthor ? 'clickable-person' : ''}" ${canChatAuthor ? `data-chat="${esc(p.author)}"` : ''}>${esc(p.author)}</span>${p.verified ? ' <span class="verified">&#10003;</span>' : ''}</div>
           <div class="post-sub">${esc(p.time)} &middot; Public</div>
         </div>
-        <button class="post-close" aria-label="Hide post">&#10005;</button>
+        <button class="post-close" aria-label="Hide post" data-button-sound>&#10005;</button>
       </div>
       <p class="post-text">${esc(p.text)}</p>
       ${p.img ? `<img class="post-photo${p.tall ? ' tall' : ''}" src="${esc(p.img)}" alt="${esc(p.alt)}" width="640" height="400" loading="lazy">` : ''}
@@ -178,9 +212,9 @@ function renderFeed() {
         <div class="right"><span>${count(p.comments)} comments</span>${p.shares ? `<span>${count(p.shares)} shares</span>` : ''}</div>
       </div>
       <div class="post-actions">
-        <button class="act like">${LIKE_SVG} Like</button>
-        <button class="act comment-toggle">${COMMENT_SVG} Comment</button>
-        <button class="act share">${SHARE_SVG} Share</button>
+        <button class="act like" data-button-sound>${LIKE_SVG} Like</button>
+        <button class="act comment-toggle" data-button-sound>${COMMENT_SVG} Comment</button>
+        <button class="act share" data-button-sound>${SHARE_SVG} Share</button>
       </div>
       ${commentItems ? `<div class="comment-list">${commentItems}</div>` : ''}`;
 
@@ -274,6 +308,12 @@ const dock = document.getElementById('chat-dock');
 const openChats = new Map();
 const victimSent = [];
 
+function selectChat(win) {
+  if (win.classList.contains('chat-selected')) return;
+  dock.querySelector('.chat-selected')?.classList.remove('chat-selected');
+  win.classList.add('chat-selected');
+}
+
 function historyOf(key) {
   if (key === POLICE) return S.police.messages;
   if (key === S.victim) return S.victim_chat.concat(victimSent);
@@ -289,7 +329,11 @@ function openChat(key) {
   if (!isPolice) selectNote(key);
   if (openChats.has(key)) {
     const c = openChats.get(key);
-    c.win.classList.remove('min');
+    if (c.win.classList.contains('min')) {
+      c.win.classList.remove('min');
+      playSound('chat-open');
+    }
+    selectChat(c.win);
     c.input.focus();
     return;
   }
@@ -305,19 +349,20 @@ function openChat(key) {
       <button class="close-btn" aria-label="Close chat" title="Close">&#10005;</button>
     </div>
     <div class="chat-body"></div>
-    ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn">&#128680; Request arrest</button></div>' : ''}
+    ${isPolice ? '<div class="arrest-bar"><button type="button" class="arrest-btn" data-button-sound>&#128680; Request arrest</button></div>' : ''}
     <form class="chat-form">
-      <input type="text" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" maxlength="${isSuspect ? limit : 1000}">
+      <textarea rows="2" placeholder="Aa" aria-label="Message ${esc(label(key))}" autocomplete="off" enterkeyhint="send" maxlength="${isSuspect ? limit : 1000}"></textarea>
       <button type="submit" aria-label="Send" title="Send">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg>
       </button>
       ${isSuspect ? `<div class="char-count" aria-hidden="true">0 / ${limit}</div>` : ''}
     </form>`;
 
+  const form = win.querySelector('.chat-form');
   const c = {
     win,
     body: win.querySelector('.chat-body'),
-    input: win.querySelector('input'),
+    input: form.querySelector('textarea'),
     status: win.querySelector('.who small'),
     count: win.querySelector('.char-count'),
     sig: '',
@@ -330,9 +375,26 @@ function openChat(key) {
     c.count.classList.toggle('max', n >= limit);
   };
   c.input.addEventListener('input', c.updateCount);
-  win.querySelector('.chat-head').onclick = () => win.classList.toggle('min');
-  win.querySelector('.close-btn').onclick = e => { e.stopPropagation(); closeChat(key); };
-  win.querySelector('.chat-form').onsubmit = e => {
+  c.input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    form.requestSubmit();
+  });
+  const activateChat = () => {
+    if (!win.classList.contains('min')) selectChat(win);
+  };
+  win.addEventListener('focusin', activateChat);
+  win.addEventListener('click', activateChat);
+  win.querySelector('.chat-head').onclick = () => {
+    const minimized = win.classList.toggle('min');
+    playSound(minimized ? 'button-tap' : 'chat-open');
+  };
+  win.querySelector('.close-btn').onclick = e => {
+    e.stopPropagation();
+    closeChat(key);
+    playSound('button-tap');
+  };
+  form.onsubmit = e => {
     e.preventDefault();
     const text = c.input.value.trim();
     if (!text || !S || S.outcome) return;
@@ -340,31 +402,44 @@ function openChat(key) {
     c.input.value = '';
     c.updateCount();
     if (key === S.victim) {
-      victimSent.push(['jake', text], ['system', 'Not delivered']);
+      victimSent.push(['jake', text], ['system', 'Not delivered', 'action-refused']);
       refreshChat(key);
-    } else if (isPolice) {
-      emit('police', { chat: POLICE, text });
     } else {
-      emit('chat', { chat: key, to: key, text });
+      playSound('message-sent');
+      if (isPolice) emit('police', { chat: POLICE, text });
+      else emit('chat', { chat: key, to: key, text });
     }
   };
   if (isPolice) {
-    win.querySelector('.arrest-btn').onclick = e => {
+    win.querySelector('.arrest-btn').onclick = async e => {
       e.stopPropagation();
-      if (!S.police.accused || S.outcome) return;
-      if (!confirm('Request the arrest of ' + S.police.accused + '?\n\nIf it is the wrong person, the real killer walks free and the game is over.')) return;
+      const accused = S.police.accused;
+      const currentGame = gameId;
+      if (!accused || S.outcome || c.busy) return;
+      const accepted = await gameConfirmation.ask({
+        title: 'Request arrest?',
+        message: 'Ask Officer Santos to arrest ' + accused + '. If it is the wrong person, the real killer walks free and the game is over.',
+        acceptText: 'Request Arrest',
+        cancelText: 'Cancel',
+      });
+      if (!accepted || gameId !== currentGame || S.outcome || S.police.accused !== accused || c.busy) return;
       emit('arrest', { chat: POLICE });
     };
   }
   dock.appendChild(win);
   openChats.set(key, c);
+  selectChat(win);
   refreshChat(key);
+  playSound('chat-open');
   c.input.focus();
 }
 
 function closeChat(key) {
   const c = openChats.get(key);
-  if (c) { clearTimeout(c.holdTimer); c.win.remove(); openChats.delete(key); }
+  if (!c) return;
+  clearTimeout(c.holdTimer);
+  c.win.remove();
+  openChats.delete(key);
 }
 
 function replyDelay(text) {
@@ -381,10 +456,10 @@ function refreshChat(key) {
   const isPolice = key === POLICE;
   const pending = waiting(key);
   let hist = historyOf(key);
+  const revealed = Math.min(c.revealed ?? hist.length, hist.length);
   let held = false;
   if (key !== S.victim) {
-    if (c.revealed === undefined || c.revealed > hist.length) c.revealed = hist.length;
-    const i = hist.findIndex((m, n) => n >= c.revealed && m[0] !== 'jake');
+    const i = hist.findIndex((m, n) => n >= revealed && m[0] !== 'jake');
     if (i >= 0 && hist[i][0] === 'them') {
       if (!c.hold || c.hold.at !== i) c.hold = { at: i, readyAt: (sentAt[key] || Date.now()) + replyDelay(hist[i][1]) };
       const wait = c.hold.readyAt - Date.now();
@@ -394,14 +469,13 @@ function refreshChat(key) {
         clearTimeout(c.holdTimer);
         c.holdTimer = setTimeout(() => refreshChat(key), wait + 20);
       } else {
-        c.revealed = hist.length;
         c.hold = null;
       }
     } else if (i >= 0) {
-      c.revealed = hist.length;
       c.hold = null;
     }
   }
+  c.revealed = hist.length;
 
   const msgs = hist.concat(pending.filter(ev => ev.text).map(ev => ['jake', ev.text]));
   const typing = pending.length > 0 || held;
@@ -424,6 +498,14 @@ function refreshChat(key) {
   msgs.forEach(([who, text]) => addMsg(c.body, who, text));
   if (typing) addMsg(c.body, 'typing', '');
   c.body.scrollTop = c.body.scrollHeight;
+  if (hist.length > revealed && !over && !c.win.classList.contains('min') && c.win.getClientRects().length) {
+    let sound = null;
+    for (const [who, , cue] of hist.slice(revealed)) {
+      // A case-file update or refusal takes priority over the ordinary reply ping.
+      sound = cue || sound || (who === 'them' ? 'message-received' : null);
+    }
+    if (sound) playSound(sound);
+  }
 }
 
 function addMsg(body, who, text) {
@@ -461,6 +543,7 @@ function initNotes() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'note-tab';
+    b.setAttribute('data-button-sound', '');
     b.title = name;
     b.setAttribute('aria-label', 'Notes on ' + name);
     b.style.background = pic(name);
@@ -493,76 +576,273 @@ document.getElementById('note-text').addEventListener('input', e => {
   document.getElementById('note-saved').textContent = ok ? 'Saved' : 'Could not save (notes will be lost on refresh)';
 });
 
-// ---------- end of game & score card ----------
-function renderOutcome() {
+// ---------- score history dialog ----------
+function signedPoints(points) {
+  return (points > 0 ? '+' : points < 0 ? '\u2212' : '') + Math.abs(points).toLocaleString();
+}
+
+function scoreLineItems(lines) {
+  return lines.map(([lbl, points]) =>
+    `<li class="${points > 0 ? 'gain' : ''}"><span>${esc(lbl)}</span><b>${signedPoints(points)}</b></li>`
+  ).join('');
+}
+
+function formatScoreDate(iso) {
+  if (!iso) return '';
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const date = new Date(dateOnly ? iso + 'T00:00:00' : iso);
+  if (Number.isNaN(date.valueOf())) return '';
+  const options = { month: 'short', day: 'numeric', year: 'numeric' };
+  if (!dateOnly) Object.assign(options, { hour: 'numeric', minute: '2-digit' });
+  return date.toLocaleString(undefined, options);
+}
+
+const scoreDifficulty = { tambay: 'Tambay', chismosa: 'Chismosa', marites: 'Marites' };
+let displayedScoreBoard = null;
+
+function renderScoreBoard() {
+  const board = S?.score_board;
+  const rules = S?.score_rules;
+  if (!board || !rules) return;
+  const signature = JSON.stringify([board, rules]);
+  if (signature === displayedScoreBoard) return;
+  displayedScoreBoard = signature;
+
+  document.getElementById('scores-best').textContent = board.score?.toLocaleString() ?? '\u2014';
+  const bestDate = document.getElementById('scores-best-date');
+  const recorded = formatScoreDate(board.date);
+  bestDate.hidden = !recorded;
+  bestDate.dateTime = recorded ? board.date : '';
+  bestDate.textContent = recorded ? 'Set ' + recorded : '';
+  document.getElementById('scores-empty').hidden = board.history.length > 0;
+  document.getElementById('scores-history').innerHTML = board.history.map(entry => {
+    const meta = [scoreDifficulty[entry.difficulty], formatScoreDate(entry.date)].filter(Boolean);
+    const lines = Array.isArray(entry.lines)
+      ? entry.lines.filter(line => Array.isArray(line) && Number.isFinite(line[1]))
+      : [];
+    const heading = `
+      <span class="scores-entry-main">
+        <span class="scores-entry-points">
+          <b>${entry.score.toLocaleString()} pts</b>
+          ${entry.new_record ? '<span class="scores-entry-record">RECORD</span>' : ''}
+        </span>
+        ${meta.length ? `<small>${esc(meta.join(' \u00b7 '))}</small>` : ''}
+      </span>`;
+    const entryClass = 'scores-entry' + (entry.new_record ? ' record' : '');
+    if (!lines.length) return `<div class="${entryClass} scores-entry-head">${heading}</div>`;
+    const minutes = Math.floor(entry.elapsed / 60);
+    const seconds = entry.elapsed % 60;
+    const facts = [
+      Number.isInteger(entry.elapsed) ? (minutes ? minutes + 'm ' : '') + seconds + 's' : '',
+      Number.isInteger(entry.proof_count) ? entry.proof_count + ' evidence points accepted' : '',
+    ].filter(Boolean);
+    return `<details class="${entryClass}">
+      <summary class="scores-entry-head">${heading}</summary>
+      <div class="scores-breakdown">
+        ${facts.length ? `<p>${esc(facts.join(' \u00b7 '))}</p>` : ''}
+        <ul class="score-lines">${scoreLineItems(lines)}</ul>
+      </div>
+    </details>`;
+  }).join('');
+
+  document.getElementById('scores-qualifier').textContent =
+    `Only solved cases earn a score. An arrest needs ${rules.proof_needed} of ${rules.proof_total} evidence points.`;
+  const adjustments = [
+    ['Case solved', rules.base],
+    ['Each extra evidence point', rules.extra_proof],
+    ['Each suspect message', -rules.suspect_message],
+    ['Each police message', -rules.police_message],
+    ...(Number.isFinite(rules.hint) ? [['Each hint used', -rules.hint]] : []),
+    ['Each refused arrest', -rules.refused_arrest],
+    ['Each full minute', -rules.minute],
+  ];
+  document.getElementById('scores-rules').innerHTML = adjustments.map(([lbl, points]) =>
+    `<div><dt>${lbl}</dt><dd class="${points < 0 ? 'cost' : ''}">${signedPoints(points)}</dd></div>`
+  ).join('') + `<div><dt>Minimum solved score</dt><dd>${rules.minimum.toLocaleString()}</dd></div>`;
+}
+
+scoresButton.addEventListener('click', () => {
+  if (scoresButton.disabled || scoresDialog.open) return;
+  renderScoreBoard();
+  scoresDialog.showModal();
+  scoresDialog.scrollTop = 0;
+  if (inflight?.type !== 'scores') emit('scores');
+});
+document.getElementById('scores-close').addEventListener('click', () => scoresDialog.close());
+scoresDialog.addEventListener('close', () => {
+  if (!startMenu.hidden && !scoresButton.hidden) scoresButton.focus({ preventScroll: true });
+});
+scoresDialog.addEventListener('click', event => {
+  if (event.target !== scoresDialog) return;
+  const { left, right, top, bottom } = scoresDialog.getBoundingClientRect();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) scoresDialog.close();
+});
+
+// ---------- end of game cutscene & score card ----------
+const caseScene = document.getElementById('case-scene');
+const outcomeCard = document.getElementById('outcome-card');
+const CASE_SCENE_MS = 2800;
+const CASE_STAMP_MS = 485;
+let caseSceneTimer;
+let caseStampTimer;
+let displayedOutcome = null;
+
+function hideCaseScene() {
+  clearTimeout(caseSceneTimer);
+  clearTimeout(caseStampTimer);
+  caseScene.hidden = true;
+}
+
+function resetOutcomeScene() {
+  hideCaseScene();
+  outcomeCard.hidden = true;
+  outcomeCard.classList.remove('result-arrival');
+  displayedOutcome = null;
+}
+
+function showOutcomeCard() {
+  if (caseScene.hidden) return;
+  hideCaseScene();
+  outcomeCard.classList.add('result-arrival');
+  outcomeCard.hidden = false;
+  outcomeCard.scrollTop = 0;
+  document.getElementById('play-again').focus({ preventScroll: true });
+  playHighScoreWhenReady();
+}
+
+function showCaseScene(outcome) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const duration = reducedMotion ? 1500 : CASE_SCENE_MS;
+  const won = outcome.result === 'solved';
+  const stampSound = won ? 'case-stamp' : 'wrong-arrest-stamp';
+  caseScene.classList.toggle('wrong-verdict', !won);
+  document.getElementById('case-title').textContent = won ? 'Mystery Solved!' : 'Wrong Person';
+  document.getElementById('case-portrait').innerHTML = avatarHtml(outcome.accused, 'case-avatar');
+  document.getElementById('case-suspect').textContent = outcome.accused;
+  document.getElementById('case-arrest-status').textContent =
+    (won ? 'Arrest confirmed in the death of ' : 'Suspect cleared in the death of ') + S.victim + '.';
+  caseScene.style.setProperty('--stamp-impact', CASE_STAMP_MS + 'ms');
+  outcomeCard.hidden = true;
+  caseScene.hidden = false;
+  caseScene.focus({ preventScroll: true });
+  caseStampTimer = setTimeout(() => playSound(stampSound), reducedMotion ? 0 : CASE_STAMP_MS);
+  caseSceneTimer = setTimeout(showOutcomeCard, duration);
+}
+
+caseScene.addEventListener('keydown', event => {
+  if (event.key === 'Escape') showOutcomeCard();
+  if (event.key === 'Tab') event.preventDefault();
+});
+
+function renderOutcome(newOutcome) {
   const o = S.outcome;
   const overlay = document.getElementById('overlay');
-  if (!o) { overlay.hidden = true; return; }
+  if (!o) {
+    if (displayedOutcome) resetOutcomeScene();
+    overlay.hidden = true;
+    return;
+  }
+  const signature = JSON.stringify([gameId, o]);
+  if (signature === displayedOutcome) return;
+  displayedOutcome = signature;
   const won = o.result === 'solved';
+  overlay.classList.add('case-overlay');
+  overlay.classList.toggle('wrong-verdict', !won);
   const title = document.getElementById('overlay-title');
   title.textContent = won ? 'CASE CLOSED' : 'WRONG ARREST';
   title.classList.toggle('lost', !won);
   document.getElementById('overlay-text').textContent = won
     ? o.accused + ' has been arrested for the murder of ' + S.victim + '.'
-    : o.accused + " didn't do it. The killer was " + o.culprit + ', and they walk free.';
+    : o.accused + ' was wrongly arrested. The real killer walks free.';
+  const realKiller = document.getElementById('wrong-culprit');
+  realKiller.hidden = won;
+  if (!won) {
+    document.getElementById('wrong-culprit-portrait').innerHTML = avatarHtml(o.culprit, 'case-avatar');
+    document.getElementById('wrong-culprit-name').textContent = o.culprit;
+  }
   document.getElementById('overlay-reveal').innerHTML = o.reveal.map(p => `<p>${esc(p)}</p>`).join('');
 
   const card = document.getElementById('overlay-score');
   card.hidden = !(won && o.score);
   if (!card.hidden) {
     document.getElementById('score-total').textContent = o.score.total;
-    document.getElementById('score-lines').innerHTML = o.score.lines.map(([lbl, pts]) =>
-      `<li class="${pts > 0 ? 'gain' : ''}"><span>${esc(lbl)}</span><b>${pts > 0 ? '+' : '\u2212'}${Math.abs(pts)}</b></li>`
-    ).join('');
+    document.getElementById('score-lines').innerHTML = scoreLineItems(o.score.lines);
     const best = document.getElementById('score-best');
     best.className = 'score-best' + (o.new_record ? ' record' : '');
-    best.textContent = o.new_record
-      ? (o.best_before == null ? 'NEW HIGH SCORE! The first one on the board.' : 'NEW HIGH SCORE! The old one was ' + o.best_before + '.')
-      : o.score.total === o.best_before ? 'You tied the high score of ' + o.best_before + '.'
-      : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
+    best.textContent = o.score_saved === false ? 'Score could not be saved.'
+      : o.new_record
+        ? (o.best_before == null ? 'NEW HIGH SCORE! The first one on the board.' : 'NEW HIGH SCORE! The old one was ' + o.best_before + '.')
+        : o.score.total === o.best_before ? 'You tied the high score of ' + o.best_before + '.'
+        : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
   }
   overlay.hidden = false;
+  if (newOutcome) showCaseScene(o);
+  else if (caseScene.hidden) outcomeCard.hidden = false;
 }
 
 function setReplayBusy(busy) {
   const ng = document.getElementById('new-game');
   const pa = document.getElementById('play-again');
   const cd = document.getElementById('change-diff');
+  const rm = document.getElementById('return-menu');
   ng.disabled = busy;
   ng.textContent = busy ? 'Writing...' : 'New game';
   pa.disabled = busy;
   pa.textContent = busy ? 'Writing case...' : 'Play again';
   cd.disabled = busy;
+  rm.disabled = busy;
 }
 
-document.getElementById('play-again').onclick = () => {
+function leaveOutcome(action, data) {
   if (inflight || queue.length) return;
+  highScorePending = false;
+  stopEndingMusic();
   setReplayBusy(true);
-  showToast('Writing a new case...');
-  emit('new_game', { difficulty: lastDiff });
-};
+  if (action === 'new_game') showToast('Writing a new case...');
+  emit(action, data);
+}
 
+document.getElementById('play-again').onclick = () => leaveOutcome('new_game', { difficulty: lastDiff });
 document.getElementById('change-diff').onclick = () => {
-  if (inflight || queue.length) return;
   wantPicker = true;
-  setReplayBusy(true);
-  emit('menu', {});
+  leaveOutcome('main_menu');
+};
+document.getElementById('return-menu').onclick = () => {
+  wantPicker = false;
+  leaveOutcome('main_menu');
 };
 
 // ---------- navbar, clue search, composer, FAB, toast ----------
-document.getElementById('new-game').onclick = () => {
-  if (!S || S.started === false || inflight || queue.length) return;
-  if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
+document.getElementById('new-game').onclick = async () => {
+  if (!S?.started || inflight || queue.length) return;
+  const currentGame = gameId;
+  if (!S.outcome) {
+    const accepted = await gameConfirmation.ask({
+      title: 'Start a new game?',
+      message: 'This deals five new classmates and a new case, and clears your notes.',
+      acceptText: 'New Game',
+      cancelText: 'Keep Playing',
+    });
+    if (!accepted || gameId !== currentGame) return;
+  }
   setReplayBusy(true);
   showToast('Writing a new case...');
   emit('new_game', { difficulty: lastDiff });
 };
 
-document.getElementById('menu-btn').onclick = () => {
-  if (!S || S.started === false || inflight || queue.length) return;
-  if (!S.outcome && !confirm('Return to the start menu to change difficulty? Current progress will be lost.')) return;
+quitGame.onclick = async () => {
+  if (!S?.started || S.outcome || quitGame.disabled) return;
+  const currentGame = gameId;
+  const accepted = await gameConfirmation.ask({
+    title: 'Quit this case?',
+    message: 'You will return to the main menu and lose your current case progress.',
+    acceptText: 'Quit Game',
+    cancelText: 'Keep Playing',
+  });
+  if (!accepted || gameId !== currentGame || S.outcome || quitGame.disabled) return;
   wantPicker = false;
-  emit('menu', {});
+  queue.length = 0;
+  emit('main_menu');
 };
 
 document.getElementById('notif-btn').onclick = () => {
@@ -612,6 +892,7 @@ function showToast(msg) {
 function setStartBusy(busy) {
   const b = document.getElementById('start-btn');
   b.disabled = busy;
+  scoresButton.disabled = busy;
   document.getElementById('how-btn').disabled = busy;
   document.querySelectorAll('.menu-diff-btn, .menu-back').forEach(x => { x.disabled = busy; });
   b.textContent = busy ? 'WRITING THE CASE...' : 'START GAME';
@@ -623,6 +904,7 @@ function setStartBusy(busy) {
 const diffBox = document.getElementById('menu-diff');
 function showPicker(show) {
   document.getElementById('start-btn').hidden = show;
+  scoresButton.hidden = show;
   document.getElementById('how-btn').hidden = show;
   diffBox.hidden = !show;
   if (!show) document.querySelectorAll('.menu-diff-btn.chosen').forEach(x => x.classList.remove('chosen'));
@@ -646,47 +928,252 @@ document.querySelectorAll('.menu-diff-btn').forEach(btn => {
 
 // ---------- menu background music ----------
 const bgm = document.getElementById('bgm');
-bgm.volume = 0.55;
-let bgmFading = false;
+const BGM_VOLUME = 0.55;
+const BGM_FADE_MS = 600;
 let bgmFadeTimer = null;
 let bgmMuted = false;
 
-function stopFadeBgm() {
-  clearInterval(bgmFadeTimer);
-  bgmFadeTimer = null;
-  bgmFading = false;
-}
-
 function playBgm() {
-  if (bgmFading || bgmMuted || !bgm.paused) return;
-  if (document.getElementById('start-menu').hidden) return;
-  bgm.volume = 0.55;
-  bgm.play().catch(() => {});
+  if (startMenu.hidden || bgmMuted) return;
+  if (bgmFadeTimer !== null) {
+    clearInterval(bgmFadeTimer);
+    bgmFadeTimer = null;
+  }
+  bgm.volume = BGM_VOLUME;
+  if (bgm.paused) bgm.play().catch(() => {});
 }
 
 function fadeBgm() {
-  if (bgm.paused || bgmFading) return;
-  bgmFading = true;
+  if (bgm.paused) {
+    bgm.currentTime = 0;
+    return;
+  }
+  if (bgmFadeTimer !== null) clearInterval(bgmFadeTimer);
+  const volume = bgm.volume;
+  const startedAt = performance.now();
   bgmFadeTimer = setInterval(() => {
-    bgm.volume = Math.max(0, bgm.volume - 0.06);
-    if (bgm.volume <= 0) { bgm.pause(); bgm.currentTime = 0; stopFadeBgm(); }
-  }, 60);
+    const progress = Math.min((performance.now() - startedAt) / BGM_FADE_MS, 1);
+    bgm.volume = volume * (1 - progress);
+    if (progress === 1) {
+      clearInterval(bgmFadeTimer);
+      bgmFadeTimer = null;
+      bgm.pause();
+      bgm.currentTime = 0;
+    }
+  }, 40);
 }
 
-document.addEventListener('pointerdown', playBgm);
+// If autoplay is blocked, retry on pointer input or a keyboard-activated click.
+startMenu.addEventListener('pointerdown', playBgm);
+startMenu.addEventListener('click', playBgm);
 playBgm();
 
-const bgmBtn = document.getElementById('bgm-toggle');
-bgmBtn.addEventListener('click', () => {
-  bgmMuted = !bgmMuted;
-  bgmBtn.setAttribute('aria-pressed', String(bgmMuted));
-  bgmBtn.setAttribute('aria-label', bgmMuted ? 'Turn music on' : 'Turn music off');
-  if (bgmMuted) {
-    bgm.pause();
-  } else if (!document.getElementById('start-menu').hidden && !bgmFading) {
-    bgm.volume = 0.55;
-    bgm.play().catch(() => {});
+// ---------- investigation music and sound effects ----------
+const sounds = new Map(Array.from(document.querySelectorAll('audio[data-sound]'), sound => [sound.dataset.sound, sound]));
+const soundBuffers = new Map();
+const musicBuffers = new Map();
+const musicLoading = new Set();
+const INVESTIGATION_VOLUME = 0.42;
+const INVESTIGATION_LOOP_START = 5.73; // The intro plays once, before the beat-matched loop.
+let audioContext = null;
+let soundsMuted = false;
+let investigationTrack = null;
+let investigationAudible = false;
+let endingCue = null;
+let endingTrack = null;
+let highScorePending = false;
+
+function playSound(name) {
+  const sound = sounds.get(name);
+  if (soundsMuted || !sound) return;
+  const buffer = soundBuffers.get(name);
+  if (buffer && audioContext && audioContext.state === 'running') {
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    source.onended = () => source.disconnect();
+    source.start();
+    return;
   }
+  sound.currentTime = 0;
+  sound.play().catch(() => {});
+}
+
+async function loadAudio(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Audio request failed (' + response.status + ')');
+  return audioContext.decodeAudioData(await response.arrayBuffer());
+}
+
+function resumeAudio() {
+  if (!audioContext) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    audioContext = new Context();
+    for (const [name, sound] of sounds) {
+      loadAudio(sound.src)
+        .then(buffer => soundBuffers.set(name, buffer))
+        .catch(error => console.warn('Could not load sound effect:', name, error));
+    }
+  }
+  // Unlock audio during player input so replies and case updates can play later.
+  if (audioContext.state !== 'running') audioContext.resume().then(updateGameMusic).catch(() => {});
+}
+
+function loadMusic(name) {
+  if (!audioContext || musicBuffers.has(name) || musicLoading.has(name)) return;
+  musicLoading.add(name);
+  loadAudio('audio/' + name + '.wav')
+    .then(buffer => {
+      musicBuffers.set(name, buffer);
+      updateGameMusic();
+    })
+    .catch(error => {
+      console.warn('Could not load music:', name, error);
+      if (endingCue === name) {
+        endingCue = null;
+        playHighScoreWhenReady();
+      }
+    })
+    .finally(() => musicLoading.delete(name));
+}
+
+function prepareGameMusic() {
+  for (const name of ['investigation-loop', 'case-solved', 'wrong-arrest']) loadMusic(name);
+}
+
+function startMusic(name, volume, when, loop = false) {
+  const source = audioContext.createBufferSource();
+  const gain = audioContext.createGain();
+  const track = { source, gain };
+  source.buffer = musicBuffers.get(name);
+  source.loop = loop;
+  if (loop) source.loopStart = INVESTIGATION_LOOP_START;
+  gain.gain.value = volume;
+  source.connect(gain);
+  gain.connect(audioContext.destination);
+  source.onended = () => {
+    source.disconnect();
+    gain.disconnect();
+    if (endingTrack === track) {
+      endingTrack = null;
+      playHighScoreWhenReady();
+    }
+  };
+  source.start(when);
+  return track;
+}
+
+function fadeMusic(track, volume, now, seconds) {
+  const level = track.gain.gain;
+  if (typeof level.cancelAndHoldAtTime === 'function') level.cancelAndHoldAtTime(now);
+  else {
+    const current = level.value;
+    level.cancelScheduledValues(now);
+    level.setValueAtTime(current, now);
+  }
+  level.linearRampToValueAtTime(volume, now + seconds);
+}
+
+function setInvestigationAudible(audible) {
+  if (audible === investigationAudible) return;
+  const now = audioContext.currentTime;
+  // Muting keeps the track at its current position so unmuting doesn't restart it.
+  if (!investigationTrack) investigationTrack = startMusic('investigation-loop', 0, now, true);
+  fadeMusic(investigationTrack, audible ? INVESTIGATION_VOLUME : 0, now, BGM_FADE_MS / 1000);
+  investigationAudible = audible;
+}
+
+function stopInvestigationMusic(seconds) {
+  if (!investigationTrack) return;
+  const now = audioContext.currentTime;
+  fadeMusic(investigationTrack, 0, now, seconds);
+  investigationTrack.source.stop(now + seconds);
+  investigationTrack = null;
+  investigationAudible = false;
+}
+
+function stopEndingMusic() {
+  endingCue = null;
+  if (!endingTrack) return;
+  const now = audioContext.currentTime;
+  fadeMusic(endingTrack, 0, now, 0.06);
+  endingTrack.source.stop(now + 0.06);
+  endingTrack = null;
+}
+
+function playHighScoreWhenReady() {
+  if (!highScorePending || endingCue || endingTrack || outcomeCard.hidden) return;
+  highScorePending = false;
+  playSound('new-high-score');
+}
+
+function resetGameMusic() {
+  highScorePending = false;
+  stopInvestigationMusic(0.15);
+  stopEndingMusic();
+}
+
+function updateGameMusic() {
+  if (!S?.started || !audioContext) return;
+  if (S.outcome) {
+    const wrong = S.outcome.result === 'wrong';
+    stopInvestigationMusic(wrong ? 0.035 : 0.18);
+    if (bgmMuted) stopEndingMusic();
+    if (endingCue) {
+      loadMusic(endingCue);
+      if (musicBuffers.has(endingCue) && audioContext.state === 'running') {
+        endingTrack = startMusic(endingCue, 0.72, audioContext.currentTime + (wrong ? 0.04 : 0));
+        endingCue = null;
+      }
+    }
+    playHighScoreWhenReady();
+    return;
+  }
+  if (bgmMuted) {
+    setInvestigationAudible(false);
+    return;
+  }
+  prepareGameMusic();
+  if (audioContext.state === 'running' && musicBuffers.has('investigation-loop')) setInvestigationAudible(true);
+}
+
+document.addEventListener('click', event => {
+  resumeAudio();
+  const button = event.target.closest('button');
+  if (button && !button.disabled) {
+    if (button.hasAttribute('data-menu-sound')) playSound('menu-select');
+    else if (button.hasAttribute('data-button-sound')) playSound('button-tap');
+  }
+  if (!bgmMuted && (button?.id === 'start-btn' || button?.dataset.diff || (S?.started && !S.outcome))) {
+    prepareGameMusic();
+  }
+}, true);
+
+const soundToggle = document.getElementById('sound-toggle');
+soundToggle.addEventListener('click', () => {
+  soundsMuted = !soundsMuted;
+  const lbl = soundsMuted ? 'Turn sound effects on' : 'Turn sound effects off';
+  soundToggle.setAttribute('aria-pressed', String(soundsMuted));
+  soundToggle.setAttribute('aria-label', lbl);
+  soundToggle.title = lbl;
+});
+
+// Both music buttons control the same setting.
+const musicButtons = [document.getElementById('bgm-toggle'), document.getElementById('game-music-toggle')];
+musicButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    bgmMuted = !bgmMuted;
+    const lbl = bgmMuted ? 'Turn music on' : 'Turn music off';
+    musicButtons.forEach(control => {
+      control.setAttribute('aria-pressed', String(bgmMuted));
+      control.setAttribute('aria-label', lbl);
+      control.title = lbl;
+    });
+    if (bgmMuted) bgm.pause();
+    else if (!startMenu.hidden) playBgm();
+    updateGameMusic();
+  });
 });
 
 // ---------- how to play popup ----------

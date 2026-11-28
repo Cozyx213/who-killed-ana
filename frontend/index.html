@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="game-confirmation.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -26,19 +27,21 @@
     </div>
 
     <div class="nav-right">
-      <button class="newgame" id="new-game" title="Deal five new classmates and a new case">New game</button>
-      <button class="icon-btn" id="menu-btn" title="Start menu / change difficulty" aria-label="Start menu">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+      <button class="newgame" id="new-game" data-menu-sound title="Deal five new classmates and a new case">New game</button>
+      <button class="newgame quit-game" id="quit-game" type="button" aria-label="Quit Game" title="Return to the main menu" data-menu-sound>Quit<span> game</span></button>
+      <button class="icon-btn audio-toggle" id="game-music-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
+      <button class="icon-btn audio-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Turn sound effects off" title="Turn sound effects off" data-button-sound>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
       </button>
       <button class="icon-btn" title="Messenger" aria-label="Messenger">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 2.9 1.4 5.4 3.7 7.1V22l3.4-1.9c.9.2 1.8.4 2.9.4 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm1 12.4-2.5-2.7-4.9 2.7 5.4-5.7 2.5 2.7 4.9-2.7z"/></svg>
         <span class="badge">1</span>
       </button>
-      <button class="icon-btn" id="notif-btn" title="Notifications" aria-label="Notifications">
+      <button class="icon-btn" id="notif-btn" title="Notifications" aria-label="Notifications" data-button-sound>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 00-7 7v4.6L3.3 17.3A1 1 0 004 19h16a1 1 0 00.7-1.7L19 13.6V9a7 7 0 00-7-7zM9 20a3 3 0 006 0z"/></svg>
         <span class="badge">5</span>
       </button>
-      <div class="avatar" title="Jake" style="font-size:14px">J</div>
+      <button class="avatar" title="Jake" aria-label="Account" style="font-size:14px" data-button-sound>J</button>
     </div>
   </header>
 
@@ -55,7 +58,7 @@
           <select id="report-who" required>
             <option value="">Select a person...</option>
           </select>
-          <button type="submit">Report</button>
+          <button type="submit" data-button-sound>Report</button>
         </div>
         <p class="report-status" id="report-status" role="status" aria-live="polite"></p>
       </form>
@@ -65,7 +68,7 @@
           <div class="hints-title">Case hints</div>
           <span class="hints-count" id="hints-count">0/4</span>
         </div>
-        <button type="button" class="hint-btn" id="hint-btn">&#128161; Get hint</button>
+        <button type="button" class="hint-btn" id="hint-btn" data-button-sound>&#128161; Get hint</button>
         <ol class="hint-list" id="hint-list"></ol>
       </section>
 
@@ -82,7 +85,7 @@
       <section class="card composer">
         <div class="composer-top">
           <div class="avatar sm">J</div>
-          <button type="button" class="composer-input" id="composer-note">What do you know, Jake? (Jot a note)</button>
+          <button type="button" class="composer-input" id="composer-note" data-button-sound>What do you know, Jake? (Jot a note)</button>
         </div>
       </section>
     </main>
@@ -103,27 +106,46 @@
 
   <!-- Start menu: nothing is dealt until the player picks a difficulty -->
   <div class="start-menu" id="start-menu">
+    <div class="menu-tapes" aria-hidden="true">
+      <div class="menu-tape"><div class="menu-tape-run"><span></span><span></span></div></div>
+      <div class="menu-tape"><div class="menu-tape-run"><span></span><span></span></div></div>
+    </div>
     <div class="menu-panel">
       <h1 class="menu-title">WHO KILLED<br>ANA?</h1>
       <p class="menu-high" id="menu-high" hidden></p>
       <div class="menu-actions">
-        <button class="menu-start" id="start-btn" type="button">START GAME</button>
+        <button class="menu-start" id="start-btn" type="button" data-menu-sound>START GAME</button>
+        <button class="menu-secondary" id="scores-btn" type="button" aria-haspopup="dialog" aria-controls="scores-dialog" data-menu-sound>SCORES</button>
         <div class="menu-diff" id="menu-diff" hidden>
           <p class="menu-diff-label">PICK YOUR DIFFICULTY</p>
           <div class="menu-diff-row">
-            <button class="menu-diff-btn" type="button" data-diff="tambay"><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
-            <button class="menu-diff-btn" type="button" data-diff="chismosa"><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
-            <button class="menu-diff-btn" type="button" data-diff="marites"><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="tambay" data-menu-sound><b>TAMBAY</b><i>EASY</i><span class="menu-diff-desc">More clues. Secrets come out fast. The killer is jumpy.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="chismosa" data-menu-sound><b>CHISMOSA</b><i>MEDIUM</i><span class="menu-diff-desc">Balanced clues and secrets. A calm, careful killer.</span></button>
+            <button class="menu-diff-btn" type="button" data-diff="marites" data-menu-sound><b>MARITES</b><i>HARD</i><span class="menu-diff-desc">Few clues. Secrets stay hidden. The killer is ice cold.</span></button>
           </div>
-          <button class="menu-back" id="back-btn" type="button">BACK</button>
+          <button class="menu-back" id="back-btn" type="button" data-menu-sound>BACK</button>
         </div>
-        <button class="menu-how" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto">HOW TO PLAY</button>
+        <button class="menu-secondary" id="how-btn" type="button" aria-haspopup="dialog" aria-controls="howto" data-menu-sound>HOW TO PLAY</button>
       </div>
       <p class="menu-hint" id="start-hint" hidden></p>
     </div>
-    <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Music on/off">&#9835;</button>
+    <button class="bgm-toggle" id="bgm-toggle" type="button" aria-pressed="false" aria-label="Turn music off" title="Turn music off" data-menu-sound>&#9835;</button>
   </div>
-  <audio id="bgm" src="start_screen_bgmusic.mp3" loop preload="auto"></audio>
+
+  <!-- Audio assets -->
+  <audio id="bgm" src="audio/start_screen_bgmusic.mp3" loop preload="auto"></audio>
+  <audio data-sound="menu-select" src="audio/menu-select.wav" preload="auto"></audio>
+  <audio data-sound="chat-open" src="audio/chat-open.wav" preload="auto"></audio>
+  <audio data-sound="button-tap" src="audio/button-tap.wav" preload="auto"></audio>
+  <audio data-sound="message-sent" src="audio/message-sent.wav" preload="auto"></audio>
+  <audio data-sound="message-received" src="audio/message-received.wav" preload="auto"></audio>
+  <audio data-sound="evidence-accepted" src="audio/evidence-accepted.wav" preload="auto"></audio>
+  <audio data-sound="evidence-arrest-ready" src="audio/evidence-arrest-ready.wav" preload="auto"></audio>
+  <audio data-sound="action-refused" src="audio/action-refused.wav" preload="auto"></audio>
+  <audio data-sound="police-connected" src="audio/police-connected.wav" preload="auto"></audio>
+  <audio data-sound="new-high-score" src="audio/new-high-score.wav" preload="auto"></audio>
+  <audio data-sound="case-stamp" src="audio/case-stamp.wav" preload="auto"></audio>
+  <audio data-sound="wrong-arrest-stamp" src="audio/wrong-arrest-stamp.wav" preload="auto"></audio>
 
   <!-- How to play modal -->
   <div class="howto" id="howto" hidden>
@@ -154,14 +176,61 @@
         <h3><span>5</span> SCORE</h3>
         <p>A solved case starts at <b>1000</b> points. Every message you send, hint you use, minute that passes, and refused arrest costs points. Proving all 3 points earns a bonus. Beat the high score!</p>
 
-        <button class="howto-close" id="howto-close" type="button">GOT IT</button>
+        <button class="howto-close" id="howto-close" type="button" data-menu-sound>GOT IT</button>
       </div>
     </div>
   </div>
 
-  <!-- End-of-game modal -->
+  <!-- Score history modal -->
+  <dialog class="howto-card scores-panel" id="scores-dialog" aria-labelledby="scores-title">
+    <header class="howto-tape scores-tape">
+      <h2 id="scores-title">SCORE HISTORY</h2>
+      <button class="scores-close" id="scores-close" type="button" aria-label="Close scores" autofocus data-menu-sound>&#10005;</button>
+    </header>
+    <div class="scores-body">
+      <section class="scores-record" aria-labelledby="scores-record-label">
+        <div>
+          <h3 id="scores-record-label">HIGH SCORE</h3>
+          <strong id="scores-best">&mdash;</strong>
+        </div>
+        <div class="scores-record-meta">
+          <p>Shared across players on this server.</p>
+          <time id="scores-best-date" hidden></time>
+        </div>
+      </section>
+      <div class="scores-columns">
+        <section aria-labelledby="scores-recent-title">
+          <h3 id="scores-recent-title">RECENT SOLVES</h3>
+          <p class="scores-empty" id="scores-empty">No solved cases yet. Catch the right suspect to log your first score.</p>
+          <div class="scores-history" id="scores-history"></div>
+        </section>
+        <section aria-labelledby="scores-rules-title">
+          <h3 id="scores-rules-title">HOW SCORING WORKS</h3>
+          <p id="scores-qualifier">Only solved cases earn a score.</p>
+          <dl class="scores-rules" id="scores-rules"></dl>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- End-of-game cutscene & outcome modal -->
   <div class="overlay" id="overlay" hidden>
-    <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+    <section class="case-scene" id="case-scene" role="dialog" aria-modal="true" aria-labelledby="case-title" aria-describedby="case-suspect case-arrest-status" tabindex="-1" hidden>
+      <h2 class="case-title" id="case-title">Mystery Solved!</h2>
+      <div class="case-arrest">
+        <div id="case-portrait" aria-hidden="true"></div>
+        <div class="case-arrest-copy">
+          <strong id="case-suspect"></strong>
+          <p id="case-arrest-status"></p>
+        </div>
+        <div class="case-stamp" aria-hidden="true">
+          <img class="case-stamp-solved" src="stamps/case-closed.png" alt="" width="96" height="80">
+          <img class="case-stamp-wrong" src="stamps/arrest-void.png" alt="" width="96" height="80">
+          <span class="case-stamp-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+      </div>
+    </section>
+    <div class="card overlay-card" id="outcome-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title" hidden>
       <div class="overlay-title" id="overlay-title"></div>
       <p class="overlay-text" id="overlay-text"></p>
       <div class="overlay-score" id="overlay-score" hidden>
@@ -169,14 +238,23 @@
         <ul class="score-lines" id="score-lines"></ul>
         <p class="score-best" id="score-best"></p>
       </div>
+      <div class="wrong-culprit" id="wrong-culprit" hidden>
+        <div id="wrong-culprit-portrait" aria-hidden="true"></div>
+        <div class="case-arrest-copy">
+          <p>Real killer</p>
+          <strong id="wrong-culprit-name"></strong>
+        </div>
+      </div>
       <div class="overlay-reveal" id="overlay-reveal"></div>
       <div class="overlay-actions">
-        <button class="overlay-btn" id="play-again" type="button">Play again</button>
-        <button class="overlay-btn secondary" id="change-diff" type="button">Change difficulty</button>
+        <button class="overlay-btn" id="play-again" type="button" data-menu-sound>Play again</button>
+        <button class="overlay-btn overlay-secondary" id="change-diff" type="button" data-menu-sound>Change difficulty</button>
+        <button class="overlay-btn overlay-secondary" id="return-menu" type="button" data-menu-sound>Main menu</button>
       </div>
     </div>
   </div>
 
+  <script src="game-confirmation.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
