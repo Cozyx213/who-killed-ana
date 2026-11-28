@@ -17,14 +17,14 @@ import game as g
 import llm
 
 ROOT = Path(__file__).resolve().parent
-PROOF_NEEDED = 2  # how many of motive, method and time the player must prove before an arrest
-MAX_TEXT = 1000  # longest chat message accepted from the page
+PROOF_NEEDED = 2  
+MAX_TEXT = 1000  
 POLICE_NAME = "San Lorenzo Police"
 OFFICER_GREETING = ("San Lorenzo Police, Officer Santos speaking. You're reporting {accused} "
                     "in the death of Ana Reyes. What evidence do you have?")
 ARREST_REFUSED = "I can't hold anyone on what you've given me so far. Bring me something solid."
 SEND_FAILED = "Message not delivered. Try again."
-# Ana's last messages to Jake. Kept vague so they fit every case.
+
 VICTIM_CHAT = [
     ["them", "Jake, are you still at school?"],
     ["them", "I need to tell you something. Not over chat."],
@@ -57,11 +57,13 @@ def new_game():
     st.session_state.game_id = uuid.uuid4().hex[:8]
     st.session_state.chats = {n: [["them", g.BY_NAME[n]["opener"]]] for n in game["cast"]}
     st.session_state.police = {"accused": None, "messages": [], "proven": dict.fromkeys(g.POINTS, False)}
+    st.session_state.hints_used = 0
     st.session_state.outcome = None
     # Debug: shows only in the terminal running Streamlit, never in the players' browser.
     motive, method, when = g.reveal(game)
-    print(f"[game {st.session_state.game_id}] killer: {game['culprit']} | motive evidence: {game['motive_holder']}"
-          f" | method evidence: {game['method_holder']}\n"
+    print(f"[game {st.session_state.game_id}] killer: {game['culprit']} | motive: {game['motive_holder']}"
+          f" | method: {game['method_holder']} | time/vouch: {game['time_holder']} (clears {game['vouched_student']})"
+          f" | alibi break: {game['alibi_breaker']}\n"
           f"  motive ({game['why']['id']} {game['why']['title']}): {motive}\n"
           f"  method ({game['how']['id']} {game['how']['title']}): {method}\n"
           f"  {when}", flush=True)
@@ -70,6 +72,8 @@ def new_game():
 def public_state():
     """Everything the page may know. Never the killer, the case or the prompts, until the game is over."""
     game, police, outcome = st.session_state.game, st.session_state.police, st.session_state.outcome
+    all_hints = g.hints(game)
+    hints_used = min(st.session_state.get("hints_used", 0), len(all_hints))
     return {
         "game_id": st.session_state.game_id,
         "victim": g.VICTIM,
@@ -79,6 +83,8 @@ def public_state():
         "chats": st.session_state.chats,
         "victim_chat": VICTIM_CHAT,
         "police": {"name": POLICE_NAME, "accused": police["accused"], "messages": police["messages"]},
+        "hints": all_hints[:hints_used],
+        "hints_total": len(all_hints),
         "outcome": outcome and {**outcome, "culprit": game["culprit"], "reveal": g.reveal(game)},
         "handled": st.session_state.last_handled,
     }
@@ -130,6 +136,10 @@ def handle(event):
             log.exception("Evidence review failed")
         prompt = g.officer_prompt(police["accused"], police["proven"], PROOF_NEEDED)
         police["messages"] += [answer(prompt, police["messages"]), case_file()]
+
+    elif kind == "hint":
+        total = len(g.hints(game))
+        st.session_state.hints_used = min(st.session_state.get("hints_used", 0) + 1, total)
 
     elif kind == "arrest" and police["accused"]:
         result = g.decide_arrest(game, police["accused"], police["proven"], PROOF_NEEDED)

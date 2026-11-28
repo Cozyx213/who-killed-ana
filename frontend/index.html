@@ -271,17 +271,17 @@
 
   /* ---------- CHAT ---------- */
   .chat-dock {
-    position: fixed; bottom: 0; right: 80px; z-index: 30;
-    display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 10px;
+    position: fixed; bottom: 0; right: 72px; left: 12px; z-index: 30;
+    display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px;
     pointer-events: none;
   }
   .chat-win {
-    width: 328px; height: 455px; max-height: calc(100vh - 72px);
+    width: 310px; flex: 0 1 310px; min-width: 185px; height: 440px; max-height: calc(100vh - 72px);
     background: var(--surface); border-radius: 8px 8px 0 0;
     box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.6);
     display: flex; flex-direction: column; pointer-events: auto;
   }
-  .chat-win.min { height: 48px; }
+  .chat-win.min { flex: 0 1 200px; min-width: 140px; height: 48px; }
   .chat-win.min .chat-body, .chat-win.min .chat-form { display: none; }
   .chat-head {
     display: flex; align-items: center; gap: 8px; padding: 6px 8px; height: 48px; flex-shrink: 0;
@@ -304,7 +304,7 @@
   .chat-intro .avatar { margin: 0 auto 6px; width: 60px; height: 60px; font-size: 24px; }
   .chat-intro b { display: block; color: var(--text); font-size: 16px; }
   .msg {
-    max-width: 72%; padding: 8px 12px; border-radius: 18px; font-size: 15px; line-height: 1.3;
+    max-width: 82%; padding: 8px 10px; border-radius: 18px; font-size: 14px; line-height: 1.3;
     overflow-wrap: anywhere;
   }
   .msg.them { align-self: flex-start; background: var(--surface-2); }
@@ -528,7 +528,7 @@
   .nav-tab.active::after { background: var(--red); }
   .badge { background: var(--red); animation: pulse 1.2s steps(2) infinite; }
   @keyframes pulse { 50% { background: #6d0b12; } }
-  .avatar { background: #3b3029; filter: saturate(.55) contrast(1.1); }
+  .avatar { background: #3b3029; filter: saturate(.9) contrast(1.08); }
 
   .card { box-shadow: 6px 6px 0 #3a0a0e; }
   .post-name { color: #f2e8d0; }
@@ -721,6 +721,15 @@
       <p class="report-status" id="report-status" role="status" aria-live="polite"></p>
     </form>
 
+    <section class="card hints" id="hints-card">
+      <div class="hints-head">
+        <div class="hints-title">Case hints</div>
+        <span class="hints-count" id="hints-count">0/4</span>
+      </div>
+      <button type="button" class="hint-btn" id="hint-btn">&#128161; Get hint</button>
+      <ol class="hint-list" id="hint-list"></ol>
+    </section>
+
     <section class="card notepad">
       <div class="notepad-title">Notepad</div>
       <div class="note-tabs" id="note-tabs"></div>
@@ -782,7 +791,28 @@
 </div>
 
 <style>
-  /* ---------- added for the Streamlit version: police chat, notes in chats, end-of-game screen ---------- */
+  /* ---------- added for the Streamlit version: police chat, hints, notes in chats, end-of-game screen ---------- */
+  .hints { margin: 18px 6px 0 0; padding: 12px; display: grid; gap: 10px; }
+  .hints-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hints-title { font: 11px "Press Start 2P", monospace; color: var(--yellow); text-transform: uppercase; }
+  .hints-count { font: 9px "Press Start 2P", monospace; color: var(--muted); }
+  .hint-btn {
+    width: 100%; padding: 10px 8px; background: var(--yellow); color: #000;
+    font: 10px/1.4 "Press Start 2P", monospace; text-transform: uppercase;
+    border: 3px solid var(--px); box-shadow: 3px 3px 0 var(--px);
+  }
+  .hint-btn:hover:not(:disabled) { background: #ffd95a; }
+  .hint-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px); }
+  .hint-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .hint-btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .hint-list { list-style: none; display: grid; gap: 8px; }
+  .hint-list:empty { display: none; }
+  .hint-item {
+    background: var(--surface-2); border: 3px solid var(--px); padding: 8px 10px;
+    font-size: 14px; line-height: 1.35; color: var(--text);
+  }
+  .hint-item b { color: var(--yellow); font: 9px "Press Start 2P", monospace; display: block; margin-bottom: 4px; }
+  @media (max-width: 1200px) { .hints { margin: 18px 0 0; } }
   .avatar.police { background: var(--red); color: #fff; font-size: 16px; }
   .chat-intro .avatar.police { font-size: 28px; }
   .chat-win.police-win .chat-head { border-bottom: 4px solid var(--red); }
@@ -893,6 +923,7 @@
       fitFrame();
     }
     renderContacts();
+    renderHints();
     refreshChats();
     renderOutcome();
   }
@@ -1004,8 +1035,29 @@
     openChat(POLICE);
   });
 
+  // ---------- hints ----------
+  function renderHints() {
+    if (!S) return;
+    const unlocked = S.hints || [];
+    const total = S.hints_total || 0;
+    const over = !!S.outcome;
+    document.getElementById('hints-count').textContent = unlocked.length + '/' + total;
+    const btn = document.getElementById('hint-btn');
+    const done = unlocked.length >= total;
+    btn.disabled = over || done;
+    btn.textContent = done ? 'All hints shown' : (unlocked.length ? '\u{1F4A1} Next hint' : '\u{1F4A1} Get hint');
+    const list = document.getElementById('hint-list');
+    list.innerHTML = unlocked.map((h, i) => `<li class="hint-item"><b>Hint ${i + 1}</b>${esc(h)}</li>`).join('');
+  }
+  document.getElementById('hint-btn').onclick = e => {
+    if (!S || S.outcome) return;
+    if ((S.hints || []).length >= (S.hints_total || 0)) return;
+    e.currentTarget.disabled = true;
+    emit('hint', {});
+  };
+
   // ---------- chat windows ----------
-  const MAX_CHATS = 3;
+  const MAX_CHATS = 5;
   const dock = document.getElementById('chat-dock');
   const openChats = new Map();   // key -> { win, body, input, status, sig }
   const victimSent = [];         // messages to Ana never reach anyone
@@ -1192,9 +1244,13 @@
     if (!S.outcome && !confirm('Start a new game? This deals five new classmates and a new case, and clears your notes.')) return;
     emit('new_game', {});
   };
-  const openFirst = () => { if (S) openChat(S.cast[0].name); };
-  document.getElementById('chat-fab').onclick = openFirst;
-  document.querySelector('.icon-btn[title="Messenger"]').onclick = openFirst;
+  const openNext = () => {
+    if (!S) return;
+    const next = S.cast.find(c => !openChats.has(c.name)) || S.cast[0];
+    if (next) openChat(next.name);
+  };
+  document.getElementById('chat-fab').onclick = openNext;
+  document.querySelector('.icon-btn[title="Messenger"]').onclick = openNext;
 
   let toastTimer;
   function showToast(msg) {
