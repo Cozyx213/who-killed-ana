@@ -215,13 +215,18 @@
     flex: 1; background: var(--surface-2); border-radius: 50px; height: 36px;
     display: flex; align-items: center; padding: 0 12px; color: var(--muted); font-size: 14px;
   }
-  .comment-list { padding: 0 16px 12px; }
-  .comment { display: flex; gap: 8px; margin-bottom: 10px; }
+  .comment-list { padding: 8px 16px 12px; border-top: 2px solid var(--px); }
+  .comment-list.collapsed { display: none; }
+  .comment { display: flex; gap: 8px; margin-bottom: 10px; align-items: flex-start; }
+  .comment:last-child { margin-bottom: 0; }
   .comment .bubble {
     background: var(--surface-2); border-radius: 18px; padding: 8px 12px; font-size: 14px;
+    line-height: 1.3; flex: 1; min-width: 0;
   }
-  .comment .bubble b { font-size: 13px; display: block; margin-bottom: 2px; }
-  .comment .meta { font-size: 12px; color: var(--muted); margin: 4px 12px 0; }
+  .comment .bubble b { font-size: 13px; display: block; margin-bottom: 2px; color: #f2e8d0; }
+  .comment .meta { font-size: 12px; color: var(--muted); margin: 3px 4px 0; }
+  .clickable-person { cursor: pointer; }
+  .clickable-person:hover { text-decoration: underline; }
 
   /* ---------- RIGHT SIDEBAR ---------- */
   .rightbar {
@@ -963,11 +968,23 @@
     S.posts.forEach(p => {
       const el = document.createElement('article');
       el.className = 'card post';
+      const canChatAuthor = !!(student(p.author) || p.author === S.victim);
+      const commentItems = (p.post_comments || []).map(cm => {
+        const canChatCm = !!student(cm.author);
+        return `
+          <div class="comment">
+            <div class="avatar xs${canChatCm ? ' clickable-person' : ''}" ${canChatCm ? `data-chat="${esc(cm.author)}" title="Message ${esc(cm.author)}"` : ''} style="background:${pic(cm.author)}">${initial(cm.author)}</div>
+            <div style="flex:1;min-width:0">
+              <div class="bubble"><b class="${canChatCm ? 'clickable-person' : ''}" ${canChatCm ? `data-chat="${esc(cm.author)}"` : ''}>${esc(cm.author)}</b>${esc(cm.text)}</div>
+              <div class="meta">${esc(cm.time)}</div>
+            </div>
+          </div>`;
+      }).join('');
       el.innerHTML = `
         <div class="post-head">
-          <div class="avatar sm" style="background:${pic(p.author)}">${initial(p.author)}</div>
+          <div class="avatar sm${canChatAuthor ? ' clickable-person' : ''}" ${canChatAuthor ? `data-chat="${esc(p.author)}" title="Message ${esc(p.author)}"` : ''} style="background:${pic(p.author)}">${initial(p.author)}</div>
           <div class="post-meta">
-            <div class="post-name">${esc(p.author)}${p.verified ? ' <span class="verified">&#10003;</span>' : ''}</div>
+            <div class="post-name"><span class="${canChatAuthor ? 'clickable-person' : ''}" ${canChatAuthor ? `data-chat="${esc(p.author)}"` : ''}>${esc(p.author)}</span>${p.verified ? ' <span class="verified">&#10003;</span>' : ''}</div>
             <div class="post-sub">${esc(p.time)} &middot; Public</div>
           </div>
           <button class="post-more" aria-label="More options">&#8943;</button>
@@ -981,15 +998,24 @@
         </div>
         <div class="post-actions">
           <button class="act like">${LIKE_SVG} Like</button>
-          <button class="act">${COMMENT_SVG} Comment</button>
+          <button class="act comment-toggle">${COMMENT_SVG} Comment</button>
           <button class="act share">${SHARE_SVG} Share</button>
-        </div>`;
+        </div>
+        ${commentItems ? `<div class="comment-list">${commentItems}</div>` : ''}`;
       el.querySelector('.like').onclick = e => {
         const on = e.currentTarget.classList.toggle('liked');
         el.querySelector('.n').textContent = count(p.likes + (on ? 1 : 0));
       };
+      const cmList = el.querySelector('.comment-list');
+      el.querySelector('.comment-toggle').onclick = () => {
+        if (cmList) cmList.classList.toggle('collapsed');
+        else showToast('Comments are closed on this post');
+      };
       el.querySelector('.share').onclick = () => showToast('Post shared!');
       el.querySelector('.post-close').onclick = () => { el.remove(); showToast('Post hidden from your feed'); };
+      el.querySelectorAll('[data-chat]').forEach(node => {
+        node.onclick = () => openChat(node.dataset.chat);
+      });
       feed.appendChild(el);
     });
   }

@@ -24,6 +24,9 @@ STUDENTS = [
         "on_campus_until": "17:15",
         "left_campus": False,
         "opener": "Jake. I heard you've been asking people about Ana. I'm sorry. Let me know if the class can do anything.",
+        "bio_post": "Frankly, as class president, I expect every committee head to attend council meetings on time. Let us keep Grade 12 San Lorenzo's record spotless this semester.",
+        "ana_comment": "Let me know if you need the council room keys before you lock up, Ana.",
+        "vigil_comment": "Frankly, this is a heartbreaking loss for our entire section. I will be there in white.",
     },
     {
         "name": "Bea Lim",
@@ -38,6 +41,9 @@ STUDENTS = [
         "on_campus_until": "17:00",
         "left_campus": True,
         "opener": "jake are u okay?? i still can't believe it. i keep looking at her chair 😭",
+        "bio_post": "omg like why do some people get so pressed over one research draft 😭 anyway don't mind me just venting",
+        "ana_comment": "wait ana can we talk later?? like for real i'm sorry about yesterday",
+        "vigil_comment": "omg i literally can't stop crying 😭 please everyone wear white for her tonight",
     },
     {
         "name": "Jomar Abella",
@@ -52,6 +58,9 @@ STUDENTS = [
         "on_campus_until": "17:00",
         "left_campus": False,
         "opener": "bro... is it true?? i thought it was a joke at first. sorry that came out wrong",
+        "bio_post": "wait wait did anyone actually finish chapter 3 of practical research or are we all just praying haha bro my laptop hates me",
+        "ana_comment": "haha wait wait don't stay too late leader, i totally emailed my part already",
+        "vigil_comment": "wait wait this still doesn't feel real bro... i'll be there tonight",
     },
     {
         "name": "Trina Uy",
@@ -66,6 +75,9 @@ STUDENTS = [
         "on_campus_until": "17:00",
         "left_campus": False,
         "opener": "Hi Jake. I'm so sorry about Ana. Please tell me if there's anything I can do.",
+        "bio_post": "Just to be clear, I will be finalizing the Grade 12 class fund ledger in the library this week. Please keep all official receipts organized so there are no discrepancies.",
+        "ana_comment": "Please let me know if you need any of the class records before 5:00, Ana.",
+        "vigil_comment": "Just to be clear, I will bring extra candles for anyone from our section who needs one.",
     },
     {
         "name": "Caloy Dizon",
@@ -80,6 +92,9 @@ STUDENTS = [
         "on_campus_until": "17:30",
         "left_campus": False,
         "opener": "yo jake. u heard about ana right",
+        "bio_post": "yo idk why people stress over small stuff bro let me focus on basketball practice first i got u next week",
+        "ana_comment": "yo ana my bad i'll catch u tomorrow after practice",
+        "vigil_comment": "yo idk what to even say rn. rest easy ana",
     },
     {
         "name": "Mika Fernandez",
@@ -95,6 +110,9 @@ STUDENTS = [
         "on_campus_until": "15:45",
         "left_campus": True,
         "opener": "Hi Jake. I'm really sorry about Ana. If you need anything from the class records, just ask.",
+        "bio_post": "Um, sorry to bother everyone, but please check your desks before leaving at 3:30 dismissal. I already forgot my own notebook twice this month, sorry!",
+        "ana_comment": "Um, please don't forget the attendance folder on the teacher's desk, Ana. Sorry!",
+        "vigil_comment": "Um, I'll be there by 6. Sorry, I still can't process this.",
     },
     {
         "name": "Andre Bautista",
@@ -109,6 +127,9 @@ STUDENTS = [
         "on_campus_until": "16:50",
         "left_campus": False,
         "opener": "hey. heard you were close with her. sorry.",
+        "bio_post": "k whoever keeps asking for rush poster designs, sure, just stop messaging me during choir practice. art room closes early anyway.",
+        "ana_comment": "k don't overwork yourself again.",
+        "vigil_comment": "sure. i'll be there.",
     },
     {
         "name": "Rin Navarro",
@@ -123,6 +144,9 @@ STUDENTS = [
         "on_campus_until": "17:00",
         "left_campus": False,
         "opener": "Jake. Is it true the police are going to question our whole section?",
+        "bio_post": "Obviously topping the Physics long test wasn't luck—did anyone else actually bother reading the last two chapters? See the quiz team after dismissal.",
+        "ana_comment": "Still staying late to organize everyone else's mess? Good luck with that.",
+        "vigil_comment": "Obviously I'll be there. Does anyone know if the administration is attending?",
     },
     {
         "name": "Clarisse Go",
@@ -137,6 +161,9 @@ STUDENTS = [
         "on_campus_until": "17:15",
         "left_campus": False,
         "opener": "Jake!! I'm so sorry. How are you holding up?? Do you know anything yet?",
+        "bio_post": "No way!! The campus rumor mill is wild this week 👀 Working late in the school paper office again—got a real story worth printing? Drop it in my DMs!",
+        "ana_comment": "Ooh what are you sorting out?? Don't tell me there's new campus drama 👀",
+        "vigil_comment": "No way this actually happened to Ana!! 😭 I'll be there—is the school paper allowed to cover it?",
     },
     {
         "name": "Zeke Montano",
@@ -151,6 +178,9 @@ STUDENTS = [
         "on_campus_until": "16:05",
         "left_campus": True,
         "opener": "Hi Jake. I'm sorry about Ana. She was kind to me.",
+        "bio_post": "Still getting used to San Lorenzo... Thanks to the few people in our section who actually check in. Catching the first shuttle home again today.",
+        "ana_comment": "Take care staying late, Ana... The building gets really quiet after 4.",
+        "vigil_comment": "I'll be there... She was one of the kindest people here.",
     },
 ]
 

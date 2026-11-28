@@ -423,8 +423,10 @@ def deal(rng=random):
     on_campus_vouch = [s for s in vouch_candidates if _clock_minutes(s["on_campus_until"]) >= w_start]
     vouched_student = rng.choice(on_campus_vouch or vouch_candidates)
 
+    cast_names = [s["name"] for s in cast]
     return {
-        "cast": [s["name"] for s in cast],
+        "cast": cast_names,
+        "feed_order": rng.sample(cast_names, len(cast_names)),  # random order so feed position never hints at roles
         "culprit": culprit["name"],
         "motive_holder": motive_holder["name"],
         "method_holder": method_holder["name"],
@@ -439,27 +441,69 @@ def deal(rng=random):
 
 
 def feed(game):
-    """Public posts for the KirkBook feed. Only things everyone could know."""
+    """Public posts for the KirkBook feed: case background, clues, vigil, Ana's last post, and cast slice-of-life."""
     why, how, when = game["why"], game["how"], game["when"]
-    return [
+    order = game.get("feed_order") or game["cast"]
+    vigil_by = game["vigil_by"]
+    others_for_vigil = [n for n in order if n != vigil_by]
+    vigil_commenters = others_for_vigil[:2]
+    ana_commenters = [n for n in order if n not in vigil_commenters][:3]
+
+    posts = [
         # Only discovery is public at the start; the narrowing last-confirmed sighting comes from talking to classmates.
         {"author": "San Lorenzo Herald", "verified": True, "time": "18h",
-         "text": f"BREAKING: San Lorenzo student Ana Reyes has been found dead. {when['discovery']}",
+         "text": (
+             f"BREAKING: San Lorenzo Senior High Grade 12 honor student Ana Reyes has been found dead inside her "
+             f"classroom after the 3:30 p.m. dismissal. {when['discovery']} Police are treating her death as a homicide."
+         ),
          "likes": 4821, "comments": 913, "shares": 2104},
         {"author": "San Lorenzo Herald", "verified": True, "time": "15h",
-         "text": "UPDATE: Police are asking anyone who spoke to or saw Ana Reyes after the 3:30 p.m. dismissal to come forward so they can narrow down the time of death.",
+         "text": (
+             "UPDATE: Police are asking anyone who spoke to or saw Ana Reyes after the 3:30 p.m. dismissal to come "
+             "forward so they can narrow down the time of death. Students who stayed on campus for clubs or after-school "
+             "activities are being interviewed."
+         ),
          "likes": 2310, "comments": 486, "shares": 731},
         {"author": "San Lorenzo Freedom Wall", "verified": True, "time": "9h",
-         "text": f"{why['title']}. {why['discoverable_clue']}", "likes": 1893, "comments": 640, "shares": 512},
+         "text": f"CAMPUS TIP — {why['title']}. {why['discoverable_clue']}",
+         "likes": 1893, "comments": 640, "shares": 512},
         {"author": "San Lorenzo Freedom Wall", "verified": True, "time": "6h",
-         "text": f"{how['title']}. {how['discoverable_clue']}", "likes": 1207, "comments": 388, "shares": 204},
-        {"author": game["vigil_by"], "time": "3h",
-         "text": "Candle lighting for Ana tonight at 6, by the flagpole. Please wear white.",
+         "text": f"CAMPUS TIP — {how['title']}. {how['discoverable_clue']}",
+         "likes": 1207, "comments": 388, "shares": 204},
+        {"author": vigil_by, "time": "3h",
+         "text": "Candle lighting for Ana tonight at 6, by the flagpole. Please wear white. She looked out for our whole section—she deserves justice.",
          "img": "posts/vigil.png", "alt": "Candles lit around a framed photo with a black ribbon",
-         "likes": 1204, "comments": 187, "shares": 96},
-        {"author": VICTIM, "time": "1d", "text": "So much to finish today. Wish me luck.",
-         "likes": 61, "comments": 9, "shares": 0},
+         "likes": 1204, "comments": 187, "shares": 96,
+         "post_comments": [
+             {"author": n, "time": f"{2 - i}h", "text": BY_NAME[n]["vigil_comment"]}
+             for i, n in enumerate(vigil_commenters)
+         ]},
+        {"author": VICTIM, "time": "1d",
+         "text": (
+             "Staying behind in our classroom after the 3:30 dismissal to settle a few things I can't keep quiet "
+             "about anymore. Jake, if you're still around later, drop by—I need to talk to someone I actually trust."
+         ),
+         "likes": 61, "comments": 9, "shares": 0,
+         "post_comments": [
+             {"author": n, "time": "1d", "text": BY_NAME[n]["ana_comment"]}
+             for n in ana_commenters
+         ]},
     ]
+
+    # Pre-incident posts from all 5 dealt classmates: introduces roles, voices/habits, and red herrings symmetrically.
+    times = ("1d", "1d", "2d", "2d", "2d")
+    likes = (42, 37, 29, 51, 24)
+    comments = (8, 11, 6, 14, 5)
+    for idx, name in enumerate(order):
+        posts.append({
+            "author": name,
+            "time": times[idx % len(times)],
+            "text": BY_NAME[name]["bio_post"],
+            "likes": likes[idx % len(likes)],
+            "comments": comments[idx % len(comments)],
+            "shares": 0,
+        })
+    return posts
 
 
 def reveal(game):
