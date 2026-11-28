@@ -822,6 +822,8 @@
 <audio data-sound="evidence-accepted" src="audio/evidence-accepted.wav" preload="auto"></audio>
 <audio data-sound="evidence-arrest-ready" src="audio/evidence-arrest-ready.wav" preload="auto"></audio>
 <audio data-sound="action-refused" src="audio/action-refused.wav" preload="auto"></audio>
+<audio data-sound="police-connected" src="audio/police-connected.wav" preload="auto"></audio>
+<audio data-sound="new-high-score" src="audio/new-high-score.wav" preload="auto"></audio>
 
 <!-- How to play: opened from the start menu -->
 <div class="howto" id="howto" hidden>
@@ -1190,7 +1192,11 @@
     renderContacts();
     refreshChats();
     renderOutcome();
-    if (newOutcome && !bgmMuted) endingCue = state.outcome.result === 'solved' ? 'case-solved' : 'wrong-arrest';
+    if (newOutcome) {
+      const won = state.outcome.result === 'solved';
+      if (!bgmMuted) endingCue = won ? 'case-solved' : 'wrong-arrest';
+      highScorePending = won && Boolean(state.outcome.score && state.outcome.new_record);
+    }
     updateGameMusic();
   }
 
@@ -1588,6 +1594,7 @@
     overlay.hidden = false;
   }
   document.getElementById('play-again').onclick = () => {
+    highScorePending = false;
     stopEndingMusic();
     emit('new_game', { difficulty: lastDiff });
   };
@@ -1696,6 +1703,7 @@
   let activeLoop = null;
   let endingCue = null;
   let endingTrack = null;
+  let highScorePending = false;
 
   function playSound(name) {
     const sound = sounds.get(name);
@@ -1742,7 +1750,13 @@
         musicBuffers.set(name, buffer);
         updateGameMusic();
       })
-      .catch(error => console.warn('Could not load music:', name, error))
+      .catch(error => {
+        console.warn('Could not load music:', name, error);
+        if (endingCue === name) {
+          endingCue = null;
+          playHighScoreWhenReady();
+        }
+      })
       .finally(() => musicLoading.delete(name));
   }
 
@@ -1762,7 +1776,10 @@
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
-      if (endingTrack === track) endingTrack = null;
+      if (endingTrack === track) {
+        endingTrack = null;
+        playHighScoreWhenReady();
+      }
     };
     source.start(when);
     return track;
@@ -1812,7 +1829,14 @@
     endingTrack = null;
   }
 
+  function playHighScoreWhenReady() {
+    if (!highScorePending || endingCue || endingTrack) return;
+    highScorePending = false;
+    playSound('new-high-score');
+  }
+
   function resetGameMusic() {
+    highScorePending = false;
     stopLoops(0.15);
     stopEndingMusic();
   }
@@ -1830,6 +1854,7 @@
           endingCue = null;
         }
       }
+      playHighScoreWhenReady();
       return;
     }
     if (bgmMuted) {

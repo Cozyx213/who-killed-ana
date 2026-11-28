@@ -147,8 +147,12 @@ def handle(event):
         history.append(answer(g.suspect_prompt(game, event["to"]), history))
 
     elif kind == "report" and event.get("accused") in game["cast"]:
-        police["accused"] = event["accused"]
-        police["messages"] += [["them", OFFICER_GREETING.format(accused=event["accused"])], case_file()]
+        accused = event["accused"]
+        greeting = ["them", OFFICER_GREETING.format(accused=accused)]
+        if police["accused"] is None:
+            greeting.append("police-connected")
+        police["accused"] = accused
+        police["messages"] += [greeting, case_file()]
 
     elif kind == "police" and police["accused"] and text:
         st.session_state.stats["police_msgs"] += 1
