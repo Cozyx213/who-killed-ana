@@ -32,4 +32,5 @@ Each game deals **5 classmates** (with randomized personalities), a Game Master 
 - `frontend/index.html` — Start menu, difficulty picker, How-to-Play modal, KirkBook layout, and win/score overlay.
 - `frontend/styles.css` — Pixel murder-mystery theme, responsive layout, typing dots, and 5-chat dock styling.
 - `frontend/app.js` — Client state sync, menu music, feed/comment threads, hints, notepad, 100-char suspect counter, and up to 5 simultaneous chat windows.
-- `frontend/avatars/`, `frontend/posts/`, `frontend/start_screen_bg.jpg`, `frontend/start_screen_bgmusic.mp3` — Visual and audio assets.
+- `frontend/game-confirmation.css`, `frontend/game-confirmation.js` — Custom in-game confirmation modal replacing browser prompts.
+- `frontend/audio/`, `frontend/avatars/`, `frontend/posts/`, `frontend/stamps/`, `frontend/start_screen_bg_clear.webp` — Visual, stamp, music, and SFX assets.
