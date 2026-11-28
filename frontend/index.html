@@ -825,6 +825,8 @@
 <audio data-sound="action-refused" src="audio/action-refused.wav" preload="auto"></audio>
 <audio data-sound="police-connected" src="audio/police-connected.wav" preload="auto"></audio>
 <audio data-sound="new-high-score" src="audio/new-high-score.wav" preload="auto"></audio>
+<audio data-sound="case-stamp" src="audio/case-stamp.wav" preload="auto"></audio>
+<audio data-sound="wrong-arrest-stamp" src="audio/wrong-arrest-stamp.wav" preload="auto"></audio>
 
 <!-- How to play: opened from the start menu -->
 <div class="howto" id="howto" hidden>
@@ -893,13 +895,37 @@
 
 <!-- End of game -->
 <div class="overlay" id="overlay" hidden>
-  <div class="card overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+  <section class="case-scene" id="case-scene" role="dialog" aria-modal="true" aria-labelledby="case-title" aria-describedby="case-arrest-status" hidden>
+    <header class="howto-tape case-tape"><b>SAN LORENZO POLICE</b></header>
+    <div class="case-paper">
+      <h2 class="case-stamp" id="case-title">CASE CLOSED</h2>
+      <div class="case-arrest">
+        <div id="case-portrait" aria-hidden="true"></div>
+        <div class="case-arrest-copy">
+          <p id="case-arrest-status"></p>
+          <strong id="case-suspect"></strong>
+        </div>
+      </div>
+    </div>
+    <footer class="case-footer">
+      <div class="case-progress" aria-hidden="true"></div>
+      <button class="overlay-btn case-continue" id="case-continue" type="button" data-menu-sound>View score</button>
+    </footer>
+  </section>
+  <div class="card overlay-card" id="outcome-card" role="dialog" aria-modal="true" aria-labelledby="overlay-title" hidden>
     <div class="overlay-title" id="overlay-title"></div>
     <p class="overlay-text" id="overlay-text"></p>
     <div class="overlay-score" id="overlay-score" hidden>
       <div class="score-total"><span>SCORE</span><b id="score-total"></b></div>
       <ul class="score-lines" id="score-lines"></ul>
       <p class="score-best" id="score-best"></p>
+    </div>
+    <div class="wrong-culprit" id="wrong-culprit" hidden>
+      <div id="wrong-culprit-portrait" aria-hidden="true"></div>
+      <div class="case-arrest-copy">
+        <p>Real killer</p>
+        <strong id="wrong-culprit-name"></strong>
+      </div>
     </div>
     <div class="overlay-reveal" id="overlay-reveal"></div>
     <div class="overlay-actions">
@@ -956,7 +982,10 @@
     background: rgba(0, 0, 0, .78); display: grid; place-items: center;
   }
   .overlay[hidden] { display: none; }
+  .overlay.case-overlay { background: radial-gradient(ellipse at center, rgba(25, 16, 13, .84), rgba(0, 0, 0, .95)); }
+  .overlay.case-overlay.wrong-verdict { background: radial-gradient(ellipse at center, rgba(46, 12, 17, .84), rgba(0, 0, 0, .95)); }
   .overlay-card { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; margin: 0; padding: 24px; background: var(--surface); }
+  .overlay-card[hidden], .case-scene[hidden] { display: none; }
   .overlay-title { font: 18px/1.5 "Press Start 2P", monospace; color: var(--yellow); margin-bottom: 14px; }
   .overlay-title.lost { color: var(--red); }
   .overlay-text { margin: 0 0 14px; font-size: 16px; }
@@ -980,6 +1009,130 @@
     font: 11px "Press Start 2P", monospace;
   }
   .overlay-secondary { background: var(--surface-2); color: var(--yellow); }
+  .case-scene {
+    --case-ink: var(--yellow);
+    --case-shadow: var(--red);
+    --case-glow: #36231a;
+    --case-flash: rgba(255, 178, 90, .19);
+    --case-scan: rgba(255, 211, 102, .17);
+    width: min(620px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+    background: var(--surface); border: 4px solid var(--px); box-shadow: 10px 10px 0 #000;
+    animation: case-file-in .32s steps(9, end) both;
+  }
+  .case-scene.wrong-verdict {
+    --case-ink: #ff6976;
+    --case-shadow: #66131f;
+    --case-glow: #401a20;
+    --case-flash: rgba(229, 33, 60, .27);
+    --case-scan: rgba(255, 83, 109, .19);
+    --stamp-pose: rotate(3deg);
+    --stamp-animation: case-stamp-wrong;
+  }
+  .case-scene .case-tape { position: relative; text-align: left; }
+  .case-scene.wrong-verdict .case-tape {
+    background: repeating-linear-gradient(-45deg, #c92c3f 0 16px, #160a0e 16px 32px);
+  }
+  .case-scene.wrong-verdict .case-tape b { color: var(--case-ink); border-color: var(--case-ink); }
+  .case-paper {
+    display: grid; justify-items: center; gap: 30px; padding: 36px 28px 28px;
+    position: relative; overflow: hidden;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.023) 0 1px, transparent 1px 5px),
+      radial-gradient(ellipse at 50% 0%, var(--case-glow), var(--surface) 72%);
+  }
+  .case-paper::before, .case-paper::after {
+    content: ""; position: absolute; pointer-events: none;
+  }
+  .case-paper::before {
+    inset: 0; opacity: 0; background: var(--case-flash);
+    animation: case-impact .42s steps(8, end) .48s both;
+  }
+  .case-paper::after {
+    inset: 0; background: linear-gradient(transparent 38%, var(--case-scan) 49%, transparent 62%);
+    animation: case-scan .96s steps(24, end) .09s both;
+  }
+  .case-stamp {
+    position: relative; z-index: 1; margin: 0; padding: 15px 20px; max-width: 100%;
+    background: var(--bg); color: var(--case-ink); border: 4px double var(--red);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, .6); text-shadow: 3px 3px 0 var(--case-shadow);
+    font: 400 clamp(19px, 5.8vw, 39px)/1.35 "Press Start 2P", monospace; text-align: center;
+    transform: var(--stamp-pose, rotate(-3deg));
+    animation: var(--stamp-animation, case-stamp) .60s cubic-bezier(.22,.72,.19,1) .27s both;
+  }
+  .case-arrest {
+    position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+    gap: 14px; width: min(468px, 100%); padding: 10px 14px;
+    border: 3px solid var(--px); border-left: 6px solid var(--red); background: var(--bg);
+    animation: case-arrest-in .43s steps(12, end) .91s both;
+  }
+  .case-avatar { width: 54px; height: 54px; border: 3px solid var(--px); border-radius: 0; }
+  .case-arrest-copy { display: grid; gap: 5px; }
+  .case-arrest-copy p { color: var(--muted); font-size: 14px; line-height: 1.3; }
+  .case-arrest-copy strong { color: var(--text); font: 400 clamp(10px, 2.8vw, 14px)/1.6 "Press Start 2P", monospace; }
+  .case-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 20px; background: var(--bg); border-top: 3px solid var(--px);
+  }
+  .case-continue { margin: 0; flex: none; background: var(--red); }
+  .case-continue:hover { background: #ff6b85; }
+  .case-continue:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+  .case-progress {
+    width: min(200px, 46%); height: 10px; padding: 2px; background: var(--surface-2); border: 2px solid var(--px);
+  }
+  .case-progress::after {
+    content: ""; display: block; height: 100%; background: var(--case-ink); transform-origin: left;
+    animation: case-progress var(--scene-duration, 2.8s) steps(24, end) both;
+  }
+  .result-arrival { animation: case-file-in .30s steps(9, end) both; }
+  .result-arrival .overlay-score, .result-arrival .wrong-culprit { animation: case-arrest-in .35s steps(10, end) .11s both; }
+  .result-arrival .score-total b { animation: result-score-in .39s ease-out .17s both; }
+  .wrong-culprit {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+    gap: 14px; margin: 0 0 18px; padding: 10px 14px;
+    border: 3px solid var(--px); border-left: 6px solid var(--red); background: var(--bg);
+  }
+  .wrong-culprit[hidden] { display: none; }
+  .wrong-culprit .case-arrest-copy p { color: #ff6976; }
+  @keyframes case-file-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes case-stamp {
+    0% { opacity: 0; transform: translateY(-31px) scale(1.35) rotate(-8deg); }
+    36% { opacity: 1; transform: scale(.96) rotate(-3deg); }
+    58% { transform: scale(1.04) rotate(-4deg); }
+    100% { opacity: 1; transform: scale(1) rotate(-3deg); }
+  }
+  @keyframes case-stamp-wrong {
+    0% { opacity: 0; transform: translate(18px, -25px) scale(1.33) rotate(6deg); }
+    36% { opacity: 1; transform: translate(-4px, 2px) scale(.96) rotate(3deg); }
+    48% { transform: translate(3px, 0) scale(1.02) rotate(2deg); }
+    65% { transform: translateX(-1px) rotate(3deg); }
+    100% { opacity: 1; transform: translateX(0) rotate(3deg); }
+  }
+  @keyframes case-impact { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes case-scan { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+  @keyframes case-arrest-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes case-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes result-score-in {
+    from { opacity: 0; transform: translateY(6px) scale(.90); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (max-width: 520px), (max-height: 540px) {
+    .case-paper { gap: 23px; padding: 24px 12px 18px; }
+    .case-stamp { padding: 12px; }
+    .case-footer { padding: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .case-scene, .case-stamp, .case-arrest, .result-arrival,
+    .result-arrival .overlay-score, .result-arrival .score-total b, .result-arrival .wrong-culprit,
+    .result-arrival .score-best.record { animation: none; }
+    .case-paper::before, .case-paper::after, .case-progress { display: none; }
+    .case-footer { justify-content: flex-end; }
+  }
   /* ---------- start menu: full-bleed art, HTML title above the button ---------- */
   .start-menu {
     position: fixed; inset: 0; z-index: 200;
@@ -1271,6 +1424,7 @@
         gameId = null;
         queue.length = 0;
         [...openChats.keys()].forEach(closeChat);
+        resetOutcomeScene();
         document.getElementById('overlay').hidden = true;
         startMenu.hidden = false;
         setStartBusy(false);
@@ -1285,6 +1439,7 @@
     }
     if (fresh) {
       resetGameMusic();
+      resetOutcomeScene();
       gameId = state.game_id;
       queue.length = 0;
       victimSent.length = 0;
@@ -1303,7 +1458,7 @@
     }
     renderContacts();
     refreshChats();
-    renderOutcome();
+    renderOutcome(newOutcome);
     if (newOutcome) {
       const won = state.outcome.result === 'solved';
       if (!bgmMuted) endingCue = won ? 'case-solved' : 'wrong-arrest';
@@ -1763,17 +1918,93 @@
   });
 
   // ---------- end of game ----------
-  function renderOutcome() {
+  const caseScene = document.getElementById('case-scene');
+  const caseContinue = document.getElementById('case-continue');
+  const outcomeCard = document.getElementById('outcome-card');
+  const CASE_SCENE_MS = 2800;
+  const CASE_STAMP_MS = 485;
+  let caseSceneTimer;
+  let caseStampTimer;
+  let displayedOutcome = null;
+
+  function hideCaseScene() {
+    clearTimeout(caseSceneTimer);
+    clearTimeout(caseStampTimer);
+    caseScene.hidden = true;
+  }
+
+  function resetOutcomeScene() {
+    hideCaseScene();
+    outcomeCard.hidden = true;
+    outcomeCard.classList.remove('result-arrival');
+    displayedOutcome = null;
+  }
+
+  function showOutcomeCard() {
+    if (caseScene.hidden) return;
+    hideCaseScene();
+    outcomeCard.classList.add('result-arrival');
+    outcomeCard.hidden = false;
+    outcomeCard.scrollTop = 0;
+    document.getElementById('play-again').focus({ preventScroll: true });
+    playHighScoreWhenReady();
+  }
+
+  function showCaseScene(outcome) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = reducedMotion ? 1500 : CASE_SCENE_MS;
+    const won = outcome.result === 'solved';
+    const stampSound = won ? 'case-stamp' : 'wrong-arrest-stamp';
+    caseScene.classList.toggle('wrong-verdict', !won);
+    document.getElementById('case-title').textContent = won ? 'CASE CLOSED' : 'WRONG ARREST';
+    document.getElementById('case-portrait').innerHTML = avatarHtml(outcome.accused, 'case-avatar');
+    document.getElementById('case-suspect').textContent = outcome.accused;
+    document.getElementById('case-arrest-status').textContent =
+      (won ? 'Arrest confirmed in the death of ' : 'Suspect cleared in the death of ') + S.victim;
+    caseContinue.textContent = won ? (outcome.score ? 'View score' : 'View case') : 'Reveal killer';
+    caseScene.style.setProperty('--scene-duration', duration + 'ms');
+    outcomeCard.hidden = true;
+    caseScene.hidden = false;
+    caseContinue.focus({ preventScroll: true });
+    caseStampTimer = setTimeout(() => playSound(stampSound), reducedMotion ? 0 : CASE_STAMP_MS);
+    caseSceneTimer = setTimeout(showOutcomeCard, duration);
+  }
+
+  caseContinue.addEventListener('click', showOutcomeCard);
+  caseScene.addEventListener('keydown', event => {
+    if (event.key === 'Escape') showOutcomeCard();
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      caseContinue.focus({ preventScroll: true });
+    }
+  });
+
+  function renderOutcome(newOutcome) {
     const o = S.outcome;
     const overlay = document.getElementById('overlay');
-    if (!o) { overlay.hidden = true; return; }
+    if (!o) {
+      if (displayedOutcome) resetOutcomeScene();
+      overlay.hidden = true;
+      return;
+    }
+    const signature = JSON.stringify([gameId, o]);
+    if (signature === displayedOutcome) return;
+    displayedOutcome = signature;
     const won = o.result === 'solved';
+    overlay.classList.add('case-overlay');
+    overlay.classList.toggle('wrong-verdict', !won);
     const title = document.getElementById('overlay-title');
     title.textContent = won ? 'CASE CLOSED' : 'WRONG ARREST';
     title.classList.toggle('lost', !won);
     document.getElementById('overlay-text').textContent = won
       ? o.accused + ' has been arrested for the murder of ' + S.victim + '.'
-      : o.accused + " didn't do it. The killer was " + o.culprit + ', and they walk free.';
+      : o.accused + ' was wrongly arrested. The real killer walks free.';
+    const realKiller = document.getElementById('wrong-culprit');
+    realKiller.hidden = won;
+    if (!won) {
+      document.getElementById('wrong-culprit-portrait').innerHTML = avatarHtml(o.culprit, 'case-avatar');
+      document.getElementById('wrong-culprit-name').textContent = o.culprit;
+    }
     document.getElementById('overlay-reveal').innerHTML = o.reveal.map(p => `<p>${esc(p)}</p>`).join('');
 
     // Only a solved case has a score. Python worked it out; the page just shows it.
@@ -1791,6 +2022,8 @@
         : 'High score: ' + o.best_before + ' (' + (o.best_before - o.score.total) + ' points ahead of you)';
     }
     overlay.hidden = false;
+    if (newOutcome) showCaseScene(o);
+    else if (caseScene.hidden) outcomeCard.hidden = false;
   }
   function leaveOutcome(action, data) {
     highScorePending = false;
@@ -2029,7 +2262,7 @@
   }
 
   function playHighScoreWhenReady() {
-    if (!highScorePending || endingCue || endingTrack) return;
+    if (!highScorePending || endingCue || endingTrack || outcomeCard.hidden) return;
     highScorePending = false;
     playSound('new-high-score');
   }
