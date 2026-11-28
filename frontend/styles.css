@@ -4,17 +4,17 @@
    ===================================================================== */
 
 :root {
-  --bg: #0a0809;
-  --surface: #17120f;
-  --surface-2: #2a211c;
-  --hover: #3a2a22;
-  --text: #e6dcc3;
-  --muted: #9a8b74;
-  --blue: #b3121d;       /* primary accent: blood red */
-  --blue-hover: #8a0d16;
+  --bg: #141012;
+  --surface: #221b17;
+  --surface-2: #352a24;
+  --hover: #47352c;
+  --text: #f0e7d0;
+  --muted: #b4a48b;
+  --blue: #c21622;       /* primary accent: blood red */
+  --blue-hover: #96101a;
   --green: #35e04f;
-  --red: #e0202c;
-  --yellow: #e8b923;
+  --red: #e62936;
+  --yellow: #f0c232;
   --px: #000;
 }
 
@@ -39,14 +39,14 @@ body {
   color: var(--text);
   background-color: var(--bg);
   background-image:
-    linear-gradient(rgba(179, 18, 29, .05) 2px, transparent 2px),
-    linear-gradient(90deg, rgba(179, 18, 29, .05) 2px, transparent 2px);
+    linear-gradient(rgba(179, 18, 29, .07) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(179, 18, 29, .07) 2px, transparent 2px);
   background-size: 16px 16px;
   -webkit-font-smoothing: none;
   font-smooth: never;
 }
 
-/* Scanlines + vignette overlay */
+/* Scanlines + subtle vignette overlay */
 body::after {
   content: "";
   position: fixed;
@@ -54,8 +54,8 @@ body::after {
   pointer-events: none;
   z-index: 100;
   background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, .75) 100%);
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .08) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .40) 100%);
 }
 
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -247,9 +247,9 @@ svg { display: block; shape-rendering: crispEdges; }
   width: 36px; height: 36px; position: relative;
   display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px;
   border: 3px solid var(--px); box-shadow: 2px 2px 0 var(--px);
-  opacity: .55; image-rendering: pixelated;
+  opacity: .72; image-rendering: pixelated;
 }
-.note-tab:hover { opacity: .85; }
+.note-tab:hover { opacity: .92; }
 .note-tab.active { opacity: 1; outline: 3px solid var(--yellow); outline-offset: 1px; }
 .note-tab:focus-visible { outline: 3px solid var(--text); outline-offset: 1px; }
 .note-tab.has::after {
@@ -261,7 +261,7 @@ svg { display: block; shape-rendering: crispEdges; }
   width: 100%; min-height: 180px; resize: vertical; padding: 2px 10px;
   font: 16px/24px "Pixelify Sans", "Courier New", monospace; color: #2a1c12;
   border: 3px solid var(--px); box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .25); outline: 0;
-  background-color: #d9cba6;
+  background-color: #e6dac0;
   background-image: repeating-linear-gradient(transparent 0 22px, rgba(120, 60, 40, .35) 22px 24px);
   background-attachment: local;
 }
@@ -388,7 +388,7 @@ img.post-photo.tall { object-position: center 15%; }
 
 .chat-head {
   display: flex; align-items: center; gap: 8px; padding: 6px 8px; height: 52px; flex-shrink: 0;
-  background: #5a0a10; border-bottom: 4px solid var(--px); cursor: pointer;
+  background: #6e1118; border-bottom: 4px solid var(--px); cursor: pointer;
 }
 .chat-head .who { flex: 1; min-width: 0; }
 .chat-head .who b { display: block; font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
