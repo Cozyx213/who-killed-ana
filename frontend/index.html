@@ -330,7 +330,8 @@
   @media (max-width: 900px) {
     .chat-dock { right: 8px; left: 8px; justify-content: flex-start; }
     .chat-win { width: min(328px, 100%); }
-    .chat-win:not(:first-child) { display: none; }
+    .chat-dock:has(.chat-selected) .chat-win:not(.chat-selected),
+    .chat-dock:not(:has(.chat-selected)) .chat-win:not(:first-child) { display: none; }
     .chat-fab { bottom: 16px; }
     .chat-dock:not(:empty) ~ .chat-fab { display: none; }
   }
@@ -340,7 +341,7 @@
   .toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px);
     background: #e4e6eb; color: #111; padding: 10px 18px; border-radius: 8px; font-weight: 600;
-    transition: transform .3s ease; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,.5);
+    transition: transform .3s ease; z-index: 50; box-shadow: 0 4px 12px rgba(0,0,0,.5); pointer-events: none;
   }
   .toast.show { transform: translateX(-50%) translateY(0); }
   /* ================= PIXEL STYLE ================= */
@@ -1153,6 +1154,7 @@
 
   function apply(state) {
     const fresh = state.game_id !== gameId;
+    const newOutcome = !fresh && S?.started && !S.outcome && state.outcome;
     S = state;
     const high = document.getElementById('menu-high');
     high.hidden = state.high_score == null;
@@ -1164,13 +1166,15 @@
       }
       // Back at the menu: START is up, not the difficulty row — unless a case is being written.
       if (!document.getElementById('start-btn').disabled) showPicker(false);
-      updateInvestigationMusic();
+      resetGameMusic();
       return;  // menu only: the game world isn't drawn yet
     }
     if (fresh) {
+      resetGameMusic();
       gameId = state.game_id;
       queue.length = 0;
       victimSent.length = 0;
+      activeChat = null;
       [...openChats.keys()].forEach(closeChat);
       document.getElementById('report-status').textContent = '';
       setStartBusy(false);
@@ -1186,7 +1190,8 @@
     renderContacts();
     refreshChats();
     renderOutcome();
-    updateInvestigationMusic();
+    if (newOutcome && !bgmMuted) endingCue = state.outcome.result === 'solved' ? 'case-solved' : 'wrong-arrest';
+    updateGameMusic();
   }
 
   // ---------- helpers ----------
@@ -1301,6 +1306,24 @@
   const dock = document.getElementById('chat-dock');
   const openChats = new Map();   // key -> { win, body, input, status, sig }
   const victimSent = [];         // messages to Ana never reach anyone
+  let activeChat = null;
+
+  function selectChat(key) {
+    if (activeChat === key) return;
+    activeChat = key;
+    if (key !== null) {
+      dock.querySelector('.chat-selected')?.classList.remove('chat-selected');
+      openChats.get(key).win.classList.add('chat-selected');
+    }
+    updateGameMusic();
+  }
+
+  const layout = document.querySelector('.layout');
+  function leaveChat(event) {
+    if (!event.target.closest('.contact, #report-form button')) selectChat(null);
+  }
+  layout.addEventListener('focusin', leaveChat);
+  layout.addEventListener('click', leaveChat);
 
   function historyOf(key) {
     if (key === POLICE) return S.police.messages;
@@ -1321,6 +1344,7 @@
         c.win.classList.remove('min');
         playSound('chat-open');
       }
+      selectChat(key);
       c.input.focus();
       return;
     }
@@ -1354,8 +1378,15 @@
       c.count.classList.toggle('max', n >= limit);
     };
     c.input.addEventListener('input', c.updateCount);
+    const activateChat = () => {
+      if (!win.classList.contains('min')) selectChat(key);
+    };
+    win.addEventListener('focusin', activateChat);
+    win.addEventListener('click', activateChat);
     win.querySelector('.chat-head').onclick = () => {
-      playSound(win.classList.toggle('min') ? 'button-tap' : 'chat-open');
+      const minimized = win.classList.toggle('min');
+      if (minimized && activeChat === key) selectChat(null);
+      playSound(minimized ? 'button-tap' : 'chat-open');
     };
     win.querySelector('.close-btn').onclick = e => {
       e.stopPropagation();
@@ -1388,6 +1419,7 @@
     }
     dock.appendChild(win);
     openChats.set(key, c);
+    selectChat(key);
     refreshChat(key);
     playSound('chat-open');
     c.input.focus();
@@ -1395,7 +1427,11 @@
 
   function closeChat(key) {
     const c = openChats.get(key);
-    if (c) { clearTimeout(c.holdTimer); c.win.remove(); openChats.delete(key); }
+    if (!c) return;
+    clearTimeout(c.holdTimer);
+    c.win.remove();
+    openChats.delete(key);
+    if (activeChat === key) selectChat(null);
   }
 
   // ---------- simulated typing: a suspect's (or the officer's) reply stays behind the ••• bubble for a moment ----------
@@ -1551,7 +1587,10 @@
     }
     overlay.hidden = false;
   }
-  document.getElementById('play-again').onclick = () => emit('new_game', { difficulty: lastDiff });
+  document.getElementById('play-again').onclick = () => {
+    stopEndingMusic();
+    emit('new_game', { difficulty: lastDiff });
+  };
 
   // ---------- navbar and buttons ----------
   document.getElementById('new-game').onclick = () => {
@@ -1648,12 +1687,15 @@
   // ---------- investigation music and sound effects ----------
   const sounds = new Map(Array.from(document.querySelectorAll('audio[data-sound]'), sound => [sound.dataset.sound, sound]));
   const soundBuffers = new Map();
-  const INVESTIGATION_VOLUME = 0.55;
+  const musicBuffers = new Map();
+  const musicLoading = new Set();
+  const loopTracks = new Map();
+  const loopVolumes = { 'investigation-loop': 0.55, 'officer-santos-loop': 0.50 };
   let audioContext = null;
   let soundsMuted = false;
-  let investigationBuffer = null;
-  let investigationLoading = false;
-  let investigationTrack = null;
+  let activeLoop = null;
+  let endingCue = null;
+  let endingTrack = null;
 
   function playSound(name) {
     const sound = sounds.get(name);
@@ -1689,43 +1731,117 @@
       }
     }
     // Unlock audio during player input so replies and case updates can play later.
-    if (audioContext.state !== 'running') audioContext.resume().then(updateInvestigationMusic).catch(() => {});
+    if (audioContext.state !== 'running') audioContext.resume().then(updateGameMusic).catch(() => {});
   }
 
-  function prepareInvestigationMusic() {
-    if (!audioContext || investigationBuffer || investigationLoading) return;
-    investigationLoading = true;
-    loadAudio('audio/investigation-loop.wav')
-      .then(buffer => { investigationBuffer = buffer; updateInvestigationMusic(); })
-      .catch(error => console.warn('Could not load investigation music:', error))
-      .finally(() => { investigationLoading = false; });
+  function loadMusic(name) {
+    if (!audioContext || musicBuffers.has(name) || musicLoading.has(name)) return;
+    musicLoading.add(name);
+    loadAudio('audio/' + name + '.wav')
+      .then(buffer => {
+        musicBuffers.set(name, buffer);
+        updateGameMusic();
+      })
+      .catch(error => console.warn('Could not load music:', name, error))
+      .finally(() => musicLoading.delete(name));
   }
 
-  function updateInvestigationMusic() {
-    if (!S?.started || S.outcome || bgmMuted) {
-      if (investigationTrack) {
-        const { source, gain } = investigationTrack;
-        const now = audioContext.currentTime;
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setTargetAtTime(0, now, 0.035);
-        source.stop(now + 0.2);
-        investigationTrack = null;
+  function prepareGameMusic() {
+    for (const name of ['investigation-loop', 'case-solved', 'wrong-arrest']) loadMusic(name);
+  }
+
+  function startMusic(name, volume, when, loop = false) {
+    const source = audioContext.createBufferSource();
+    const gain = audioContext.createGain();
+    const track = { source, gain };
+    source.buffer = musicBuffers.get(name);
+    source.loop = loop;
+    gain.gain.value = volume;
+    source.connect(gain);
+    gain.connect(audioContext.destination);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      if (endingTrack === track) endingTrack = null;
+    };
+    source.start(when);
+    return track;
+  }
+
+  function fadeMusic(track, volume, now, seconds) {
+    const level = track.gain.gain;
+    if (typeof level.cancelAndHoldAtTime === 'function') level.cancelAndHoldAtTime(now);
+    else {
+      const current = level.value;
+      level.cancelScheduledValues(now);
+      level.setValueAtTime(current, now);
+    }
+    level.linearRampToValueAtTime(volume, now + seconds);
+  }
+
+  function selectLoop(name) {
+    if (name === activeLoop) return;
+    const now = audioContext.currentTime;
+    const seconds = BGM_FADE_MS / 1000;
+    if (activeLoop) fadeMusic(loopTracks.get(activeLoop), 0, now, seconds);
+    if (name) {
+      // A silent loop keeps its place so returning to it doesn't restart the track.
+      if (!loopTracks.has(name)) loopTracks.set(name, startMusic(name, 0, now, true));
+      fadeMusic(loopTracks.get(name), loopVolumes[name], now, seconds);
+    }
+    activeLoop = name;
+  }
+
+  function stopLoops(seconds) {
+    if (!loopTracks.size) return;
+    const now = audioContext.currentTime;
+    for (const track of loopTracks.values()) {
+      fadeMusic(track, 0, now, seconds);
+      track.source.stop(now + seconds);
+    }
+    loopTracks.clear();
+    activeLoop = null;
+  }
+
+  function stopEndingMusic() {
+    endingCue = null;
+    if (!endingTrack) return;
+    const now = audioContext.currentTime;
+    fadeMusic(endingTrack, 0, now, 0.06);
+    endingTrack.source.stop(now + 0.06);
+    endingTrack = null;
+  }
+
+  function resetGameMusic() {
+    stopLoops(0.15);
+    stopEndingMusic();
+  }
+
+  function updateGameMusic() {
+    if (!S?.started || !audioContext) return;
+    if (S.outcome) {
+      const wrong = S.outcome.result === 'wrong';
+      stopLoops(wrong ? 0.035 : 0.18);
+      if (bgmMuted) stopEndingMusic();
+      if (endingCue) {
+        loadMusic(endingCue);
+        if (musicBuffers.has(endingCue) && audioContext.state === 'running') {
+          endingTrack = startMusic(endingCue, 0.72, audioContext.currentTime + (wrong ? 0.04 : 0));
+          endingCue = null;
+        }
       }
       return;
     }
-    if (!investigationBuffer || investigationTrack || audioContext.state !== 'running') return;
-    const source = audioContext.createBufferSource();
-    const gain = audioContext.createGain();
-    source.buffer = investigationBuffer;
-    source.loop = true;
-    source.connect(gain);
-    gain.connect(audioContext.destination);
-    source.onended = () => { source.disconnect(); gain.disconnect(); };
-    const now = audioContext.currentTime;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(INVESTIGATION_VOLUME, now + BGM_FADE_MS / 1000);
-    source.start();
-    investigationTrack = { source, gain };
+    if (bgmMuted) {
+      selectLoop(null);
+      return;
+    }
+    prepareGameMusic();
+    const withOfficer = activeChat === POLICE;
+    if (withOfficer || musicBuffers.has('investigation-loop')) loadMusic('officer-santos-loop');
+    if (audioContext.state !== 'running') return;
+    const name = withOfficer && musicBuffers.has('officer-santos-loop') ? 'officer-santos-loop' : 'investigation-loop';
+    selectLoop(musicBuffers.has(name) ? name : null);
   }
 
   document.addEventListener('click', event => {
@@ -1736,7 +1852,7 @@
       else if (button.hasAttribute('data-button-sound')) playSound('button-tap');
     }
     if (!bgmMuted && (button?.id === 'start-btn' || button?.dataset.diff || (S?.started && !S.outcome))) {
-      prepareInvestigationMusic();
+      prepareGameMusic();
     }
   }, true);
 
@@ -1762,8 +1878,7 @@
       });
       if (bgmMuted) bgm.pause();
       else if (!startMenu.hidden) playBgm();
-      else if (S?.started && !S.outcome) prepareInvestigationMusic();
-      updateInvestigationMusic();
+      updateGameMusic();
     });
   });
 
